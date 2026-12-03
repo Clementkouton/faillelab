@@ -1,0 +1,134 @@
+// FailleLab — Schéma Prisma (PostgreSQL / Neon)
+// Déploiement : npx prisma db push && npx prisma db seed
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Difficulty {
+  DEBUTANT
+  INTERMEDIAIRE
+  AVANCE
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  passwordHash     String
+  emailVerified    DateTime?
+  verificationToken String?  @unique
+  resetToken       String?   @unique
+  resetTokenExpires DateTime?
+  xp               Int       @default(0)
+  rank             String    @default("Script Kiddie")
+  streak           Int       @default(0)
+  lastActiveAt     DateTime?
+  preferredLang    String    @default("javascript")
+  role             Role      @default(USER)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  progress       UserProgress[]
+  certificates   Certificate[]
+  auditHistories AuditHistory[]
+}
+
+model Lesson {
+  id               String     @id @default(cuid())
+  slug             String     @unique
+  title            String
+  category         String
+  difficulty       Difficulty
+  xpReward         Int
+  estimatedMinutes Int
+  summary          String
+  contentJson      Json
+  isPublished      Boolean    @default(true)
+  order            Int        @default(0)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  progress UserProgress[]
+  quizzes  QuizQuestion[]
+}
+
+model UserProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  currentStep Int       @default(1)
+  completed   Boolean   @default(false)
+  quizScore   Int?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+model QuizQuestion {
+  id           String  @id @default(cuid())
+  lessonId     String
+  question     String
+  options      String[]
+  correctIndex Int
+  explanation  String
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+}
+
+model Certificate {
+  id              String   @id @default(cuid())
+  userId          String
+  certificateCode String   @unique
+  title           String
+  issuedAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuditHistory {
+  id             String   @id @default(cuid())
+  userId         String
+  language       String
+  vulnerableCode String
+  aiReport       String
+  fixedCode      String
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ReviewChallenge {
+  id            String     @id @default(cuid())
+  title         String
+  language      String
+  code          String
+  vulnerableLine Int
+  explanation   String
+  difficulty    Difficulty
+  xpReward      Int        @default(50)
+  order         Int        @default(0)
+  createdAt     DateTime   @default(now())
+}
