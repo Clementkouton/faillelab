@@ -1,26 +1,165 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   FailleLab — Palette stricte (ZÉRO DÉGRADÉ)
+   Primaire : #1769FF (hover #1254CC)
+   Sombre   : #111827 (surfaces #1F2937, bordures #374151)
+   Claire   : #FFFFFF / #F9FAFB (bordures #E5E7EB)
+   Sémantique (simulations) : #EF4444 faille, #10B981 succès
+   ============================================================ */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-terminal: var(--terminal);
+  --color-terminal-foreground: var(--terminal-foreground);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #111827;
+  --surface: #f9fafb;
+  --muted: #f9fafb;
+  --muted-foreground: #6b7280;
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: #1769ff;
+  --primary: #1769ff;
+  --primary-hover: #1254cc;
+  --primary-foreground: #ffffff;
+  --danger: #ef4444;
+  --danger-foreground: #ffffff;
+  --success: #10b981;
+  --success-foreground: #ffffff;
+  --terminal: #111827;
+  --terminal-foreground: #d1fae5;
+}
+
+.dark {
+  --background: #111827;
+  --foreground: #f9fafb;
+  --surface: #1f2937;
+  --muted: #1f2937;
+  --muted-foreground: #9ca3af;
+  --border: #374151;
+  --input: #374151;
+  --ring: #1769ff;
+  --primary: #1769ff;
+  --primary-hover: #1254cc;
+  --primary-foreground: #ffffff;
+  --danger: #ef4444;
+  --danger-foreground: #ffffff;
+  --success: #10b981;
+  --success-foreground: #ffffff;
+  --terminal: #0b1220;
+  --terminal-foreground: #d1fae5;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Barres de défilement nettes, sans dégradé */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* Sélection de texte aux couleurs de la marque */
+::selection {
+  background: #1769ff;
+  color: #ffffff;
+}
+
+/* Focus visible net */
+:focus-visible {
+  outline: 2px solid #1769ff;
+  outline-offset: 2px;
+}
+
+/* ---------- Coloration syntaxique maison (aucune dépendance) ---------- */
+.hl-cadre {
+  background: #111827;
+  color: #e5e7eb;
+}
+.dark .hl-cadre {
+  background: #0b1220;
+}
+.hl-motclef { color: #60a5fa; }
+.hl-chaine { color: #34d399; }
+.hl-nombre { color: #fbbf24; }
+.hl-commentaire { color: #6b7280; font-style: italic; }
+.hl-fonction { color: #93c5fd; }
+.hl-identifiant { color: #e5e7eb; }
+.hl-ligne-vulnere {
+  background: rgba(239, 68, 68, 0.18);
+  display: inline-block;
+  width: 100%;
+}
+.hl-ligne-succes {
+  background: rgba(16, 185, 129, 0.16);
+  display: inline-block;
+  width: 100%;
+}
+
+/* ---------- Impression (certificats & fiches mémo) ---------- */
+@media print {
+  .pas-a-imprimer { display: none !important; }
+  .zone-impression {
+    box-shadow: none !important;
+    border: none !important;
+  }
+  body { background: #ffffff !important; color: #111827 !important; }
+}
+
+/* Anti-dégradé : ceci est un garde-fou volontaire.
+   Toute classe de dégradé Tailwind est neutralisée par un aplat. */
+[class*="bg-gradient"],
+[class*="from-"],
+[class*="to-"] {
+  background-image: none !important;
 }
