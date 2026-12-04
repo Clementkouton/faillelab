@@ -1,4 +1,5 @@
 import LogoMarque from "@/components/logo";
+import ThemeToggle from "@/components/theme-toggle";
 import TerminalAnimation from "@/components/auth/terminal-animation";
 import { IconTrophy } from "@tabler/icons-react";
 
@@ -54,7 +55,11 @@ export default function LayoutAuth({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Formulaire à droite */}
-      <main className="flex items-center justify-center p-6 sm:p-10 bg-background">
+      <main className="relative flex items-center justify-center p-6 sm:p-10 bg-background">
+        {/* Bouton Soleil / Lune — en haut à droite des pages d'authentification. */}
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-md">{children}</div>
       </main>
     </div>
