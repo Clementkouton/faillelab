@@ -114,7 +114,7 @@ export default async function LayoutMarketing({ children }: { children: React.Re
           <div>
             <h3 className="text-white font-semibold mb-3 flex items-center gap-2 text-sm">
               <IconTools size={16} className="text-[#1769FF]" stroke={1.8} />
-              Éthique &amp; sécurité
+              Éthique & sécurité
             </h3>
             <p className="text-sm leading-relaxed">
               FailleLab est un environnement pédagogique 100 % simulé. Aucune technique n&apos;est
@@ -127,7 +127,7 @@ export default async function LayoutMarketing({ children }: { children: React.Re
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
             <p>© {new Date().getFullYear()} FailleLab — Tous droits réservés.</p>
             <p className="flex items-center gap-1.5">
-              Construit avec Next.js, Prisma &amp; Groq
+              Construit avec Next.js, Prisma & Groq
               <span className="w-1.5 h-1.5 rounded-full bg-[#1769FF] inline-block" aria-hidden="true" />
             </p>
           </div>
