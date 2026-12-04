@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { rangPourXp } from "@/lib/auth";
 import MiniLabSqli from "@/components/site/mini-lab-sqli";
 import OngletsLangages from "@/components/site/onglets-langages";
 import FaqAccordeon from "@/components/site/faq-accordeon";
@@ -11,10 +10,9 @@ import {
   IconBulb,
   IconTargetArrow,
   IconEye,
-  IconWrench,
+  IconTool,
   IconBrain,
   IconCode,
-  IconFileText,
   IconCertificate,
   IconArrowRight,
   IconSparkles,
@@ -43,7 +41,7 @@ const CYCLE = [
     couleur: "text-[#F59E0B]",
   },
   {
-    icone: IconWrench,
+    icone: IconTool,
     titre: "3. Défense",
     description: "Blue Team : corrigez le code vulnérable dans Monaco Editor et validez votre correctif par une batterie de tests.",
     couleur: "text-primary",
@@ -115,7 +113,7 @@ export default async function PageMarketing() {
               Plateforme éducative 100 % francophone — tuteur IA Groq en temps réel
             </span>
             <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-              Comprenez les failles. {" "}
+              Comprenez les failles.{" "}
               <span className="text-primary">Blindez votre code.</span>
             </h1>
             <p className="mt-5 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">

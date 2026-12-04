@@ -64,15 +64,15 @@ export type MessageChat = { role: 'system' | 'user' | 'assistant'; content: stri
 
 const REPONSES_SECOURS: Record<string, string> = {
   payload:
-    "Analyse de votre payload (mode hors-ligne du tuteur) : décomposons-le. 1) Le premier caractère cherche à fermer la chaîne SQL existante (apostrophe). 2) La suite ajoute une condition toujours vraie (OR '1'='1') qui neutralise la clause WHERE. 3) Tout ce qui suit (-- ) transforme la fin de la requête en commentaire pour éviter une erreur de syntaxe. Retournez au step « Sous le capot » pour voir la requête résultante, puis passez à l'étape Blue Team pour poser la requête préparée.",
+    "Analyse de votre payload (mode hors-ligne du tuteur) : décomposons-le. 1) Le premier caractère cherche à fermer la chaîne SQL existante (apostrophe). 2) La suite ajoute une condition toujours vraie (OR '1'='1') qui neutralise la clause WHERE. 3) Tout ce qui suit (-- ) transforme la fin de la requête en commentaire pour éviter une erreur de syntaxe. Retournez à l'étape « Sous le capot » pour voir la requête résultante, puis passez à l'étape Blue Team pour poser la requête préparée.",
   indice1:
-    'Indice 1 (conceptuel) : relisez la mission du lab, puis observez la structure de la requête ou du champ concerné dans l étape « Sous le capot ». La faille se situe toujours à l endroit où une donnée externe est traitée comme du code.',
+    "Indice 1 (conceptuel) : relisez la mission du lab, puis observez la structure de la requête ou du champ concerné dans l'étape « Sous le capot ». La faille se situe toujours à l'endroit où une donnée externe est traitée comme du code.",
   indice2:
-    'Indice 2 (syntaxique) : concentrez-vous sur les caractères qui ferment une chaîne ou une balise : apostrophe et tirets pour le SQL, crochets de balise pour le HTML, guillemets pour les attributs. Essayez de fermer la valeur, puis d ajouter votre condition.',
+    "Indice 2 (syntaxique) : concentrez-vous sur les caractères qui ferment une chaîne ou une balise : apostrophe et tirets pour le SQL, crochets de balise pour le HTML, guillemets pour les attributs. Essayez de fermer la valeur, puis d'ajouter votre condition.",
   indice3:
-    'Indice 3 (solution pas-à-pas) : 1) identifiez le champ vulnérable dans le faux navigateur ; 2) saisissez la charge utile du mémo (bouton Mémo en haut) ; 3) observez la réponse HTTP dans l Inspecteur ; 4) si la faille se déclenche, l écran de succès s affiche automatiquement.',
+    "Indice 3 (solution pas-à-pas) : 1) identifiez le champ vulnérable dans le faux navigateur ; 2) saisissez la charge utile du mémo (bouton Mémo en haut) ; 3) observez la réponse HTTP dans l'Inspecteur ; 4) si la faille se déclenche, l'écran de succès s'affiche automatiquement.",
   verifier:
-    "Vérification de votre correctif (mode hors-ligne) : assurez-vous que (1) aucune donnée utilisateur n'est concaténée ou interpolée dans la requête ; (2) la requête utilise des paramètres ( ?, %s, :nom) ou l API native de requête préparée ; (3) la réponse reste fonctionnelle pour un utilisateur légitime. Relancez « Tester mon correctif » après ajustement.",
+    "Vérification de votre correctif (mode hors-ligne) : assurez-vous que (1) aucune donnée utilisateur n'est concaténée ou interpolée dans la requête ; (2) la requête utilise des paramètres (?, %s, :nom) ou l'API native de requête préparée ; (3) la réponse reste fonctionnelle pour un utilisateur légitime. Relancez « Tester mon correctif » après ajustement.",
 };
 
 function reponseSecours(messages: MessageChat[]): string {

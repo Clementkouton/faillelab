@@ -95,7 +95,7 @@ export async function accorderXp(userId: string, quantite: number) {
   return { utilisateur: misAJour, rang };
 }
 
-// ---------- Validation de mot de passe (partagée côté client via regex simples) ----------
+// ---------- Validation de mot de passe ----------
 
 export function motDePasseRobuste(motDePasse: string): boolean {
   return (
