@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { ThemeProvider } from "next-themes";
 import "./globals.css";
-import FournisseurTheme from "@/components/fournisseur-theme";
 
 export const metadata: Metadata = {
   title: {
@@ -23,28 +23,19 @@ export const metadata: Metadata = {
   },
 };
 
-const scriptTheme = `
-(function () {
-  try {
-    var pref = localStorage.getItem("faillelab-theme");
-    var sombre = pref === "sombre" || (!pref && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    if (sombre) document.documentElement.classList.add("dark");
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
+    // suppressHydrationWarning : next-themes pose la classe .dark sur <html>
+    // avant l'hydratation (script bloquant injecté par le ThemeProvider).
     <html lang="fr" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: scriptTheme }} />
-      </head>
       <body className="antialiased bg-background text-foreground min-h-screen flex flex-col">
-        <FournisseurTheme>{children}</FournisseurTheme>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

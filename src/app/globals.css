@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
    FailleLab — Palette stricte (ZÉRO DÉGRADÉ)
@@ -60,7 +60,7 @@
 
 .dark {
   --background: #111827;
-  --foreground: #f9fafb;
+  --foreground: #ffffff;
   --surface: #1f2937;
   --muted: #1f2937;
   --muted-foreground: #9ca3af;
