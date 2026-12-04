@@ -41,11 +41,18 @@ function resoudreUrlBaseDeDonnees(): string | undefined {
 
 const globalPourPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+const urlBaseDeDonnees = resoudreUrlBaseDeDonnees();
+
+// IMPORTANT : sans DATABASE_URL (ex. build Vercel avant configuration des
+// variables d'environnement), on construit le client SANS surcharge
+// datasources. Prisma lira alors env("DATABASE_URL") déclarée dans le schéma
+// et l'erreur éventuelle ne sera levée qu'à la première requête — jamais
+// pendant la collecte des pages au build (PrismaClientConstructorValidationError).
 export const prisma =
   globalPourPrisma.prisma ??
-  new PrismaClient({
-    datasources: { db: { url: resoudreUrlBaseDeDonnees() } },
-  });
+  (urlBaseDeDonnees
+    ? new PrismaClient({ datasources: { db: { url: urlBaseDeDonnees } } })
+    : new PrismaClient());
 
 if (process.env.NODE_ENV !== 'production') {
   globalPourPrisma.prisma = prisma;
