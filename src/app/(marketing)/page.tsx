@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import CyberShaderArt from "@/components/cyber-shader-art";
 import MiniLabSqli from "@/components/site/mini-lab-sqli";
 import OngletsLangages from "@/components/site/onglets-langages";
 import FaqAccordeon from "@/components/site/faq-accordeon";
+import SimulateurImpact from "@/components/site/simulateur-impact";
+import {
+  MODULES_FONDAMENTAUX,
+  ETIQUETTES_DIFFICULTE,
+  COULEURS_DIFFICULTE,
+  type Niveau,
+} from "@/components/site/donnees-catalogue";
 import {
   IconFlask,
   IconShieldHalf,
@@ -19,13 +27,11 @@ import {
   IconLockAccess,
   IconGauge,
   IconUserShield,
+  IconCheck,
 } from "@tabler/icons-react";
 
-const COULEUR_DIFFICULTE: Record<string, string> = {
-  DEBUTANT: "text-success border-success/50 bg-success/10",
-  INTERMEDIAIRE: "text-[#F59E0B] border-[#F59E0B]/50 bg-[#F59E0B]/10",
-  AVANCE: "text-danger border-danger/50 bg-danger/10",
-};
+// Bandeau standards affiché sous le hero — contenu imposé par la charte produit.
+const STANDARDS = ["OWASP Top 10", "Node.js", "PHP / Laravel", "Python", "Java"];
 
 const CYCLE = [
   {
@@ -82,6 +88,9 @@ const OUTILS = [
 ];
 
 export default async function PageMarketing() {
+  // Catalogue en direct depuis la base Neon ; en cas d'indisponibilité, la
+  // solution de repli codée en dur garantit l'affichage des 6 modules
+  // fondamentaux (les slugs correspondent aux labs réellement semés).
   let lecons: {
     slug: string;
     title: string;
@@ -102,11 +111,41 @@ export default async function PageMarketing() {
     lecons = [];
   }
 
+  const modules =
+    lecons.length > 0
+      ? lecons.map((lecon) => {
+          const enrichi = MODULES_FONDAMENTAUX.find((m) => m.slug === lecon.slug);
+          return {
+            slug: lecon.slug,
+            titre: lecon.title,
+            categorie: lecon.category,
+            difficulte: lecon.difficulty as Niveau,
+            xp: lecon.xpReward,
+            minutes: lecon.estimatedMinutes,
+            resume: lecon.summary,
+            disponible: true,
+          };
+        })
+      : MODULES_FONDAMENTAUX.map((m) => ({
+          slug: m.slug,
+          titre: m.titre,
+          categorie: m.categorie,
+          difficulte: m.difficulte,
+          xp: m.xp,
+          minutes: m.minutes,
+          resume: m.resume,
+          disponible: m.disponible,
+        }));
+
   return (
     <div>
       {/* ---------------- HERO ---------------- */}
-      <section className="relative border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
+      <section className="relative border-b border-border overflow-hidden">
+        {/* Décor géométrique CyberShaderArt — 3 couleurs plates, sans dégradé */}
+        <CyberShaderArt variante="hero" className="hidden lg:block absolute left-0 top-14 h-[430px] w-48" />
+        <CyberShaderArt variante="hero" className="hidden lg:block absolute right-0 top-14 h-[430px] w-48" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
           <div className="max-w-3xl mx-auto text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 text-primary text-xs font-semibold px-3.5 py-1.5">
               <IconSparkles size={14} stroke={1.8} />
@@ -130,7 +169,7 @@ export default async function PageMarketing() {
                 Commencer gratuitement
               </Link>
               <Link
-                href="#catalogue"
+                href="/catalogue"
                 className="inline-flex items-center gap-2 border border-border font-semibold px-6 py-3.5 rounded-md text-base hover:bg-surface transition-colors"
               >
                 <IconFlask size={19} stroke={1.8} className="text-primary" />
@@ -140,6 +179,20 @@ export default async function PageMarketing() {
             <p className="mt-4 text-xs text-muted-foreground">
               Sans carte bancaire — le premier lab se joue sans même créer de compte.
             </p>
+
+            {/* Bandeau standards */}
+            <div className="mt-9 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-5 py-3">
+              {STANDARDS.map((standard) => (
+                <span key={standard} className="inline-flex items-center gap-3 text-xs font-semibold text-muted-foreground">
+                  <IconCheck size={13} stroke={2} className="text-success" aria-hidden="true" />
+                  {standard}
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary border-l border-border pl-3">
+                <IconBrain size={14} stroke={1.8} />
+                Propulsé par Groq IA
+              </span>
+            </div>
           </div>
 
           {/* Mini-lab jouable */}
@@ -167,10 +220,13 @@ export default async function PageMarketing() {
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {CYCLE.map(({ icone: Icone, titre, description, couleur }) => (
-              <div key={titre} className="rounded-lg border border-border bg-background p-6 hover:border-primary/50 transition-colors">
-                <Icone size={28} stroke={1.6} className={`${couleur} mb-4`} />
-                <h3 className="font-bold mb-2">{titre}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+              <div key={titre} className="rounded-lg border border-border bg-background overflow-hidden hover:border-primary/50 transition-colors">
+                <CyberShaderArt variante="carte" className="h-12 w-full border-b border-border" />
+                <div className="p-6">
+                  <Icone size={28} stroke={1.6} className={`${couleur} mb-4`} />
+                  <h3 className="font-bold mb-2">{titre}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -207,56 +263,84 @@ export default async function PageMarketing() {
               </p>
             </div>
             <Link
-              href="/inscription"
+              href="/catalogue"
               className="inline-flex items-center gap-2 text-primary font-semibold hover:underline"
             >
-              Débloquer tous les labs
+              Voir le catalogue complet
               <IconArrowRight size={16} stroke={2} />
             </Link>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {lecons.map((lecon) => (
-              <Link
-                key={lecon.slug}
-                href={`/dashboard/labs/${lecon.slug}`}
+            {modules.map((module) => (
+              <div
+                key={module.slug}
                 className="group flex flex-col rounded-lg border border-border bg-background p-5 hover:border-primary transition-colors"
               >
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    {lecon.category}
+                    {module.categorie}
                   </span>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded border ${COULEUR_DIFFICULTE[lecon.difficulty] ?? ""}`}>
-                    {lecon.difficulty.toLowerCase()}
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded border ${COULEURS_DIFFICULTE[module.difficulte] ?? ""}`}>
+                    {ETIQUETTES_DIFFICULTE[module.difficulte]?.toLowerCase() ?? module.difficulte.toLowerCase()}
                   </span>
                 </div>
                 <h3 className="font-bold group-hover:text-primary transition-colors leading-snug">
-                  {lecon.title}
+                  {module.titre}
                 </h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed flex-1">{lecon.summary}</p>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed flex-1">{module.resume}</p>
                 <div className="mt-4 pt-3 border-t border-border flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <IconShieldHalf size={14} stroke={1.8} />
-                    +{lecon.xpReward} XP
+                    +{module.xp} XP
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <IconBulb size={14} stroke={1.8} />
-                    {lecon.estimatedMinutes} min
+                    {module.minutes} min
                   </span>
                 </div>
-              </Link>
+                {module.disponible ? (
+                  <Link
+                    href={`/dashboard/labs/${module.slug}`}
+                    className="mt-4 inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
+                  >
+                    Lancer le lab
+                    <IconArrowRight size={15} stroke={2} />
+                  </Link>
+                ) : (
+                  <Link
+                    href="/inscription"
+                    className="mt-4 inline-flex items-center justify-center gap-1.5 border border-primary text-primary hover:bg-primary/10 text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
+                  >
+                    Débloquer avec un compte
+                    <IconArrowRight size={15} stroke={2} />
+                  </Link>
+                )}
+              </div>
             ))}
-            {lecons.length === 0 && (
-              <p className="text-muted-foreground text-sm col-span-full">
-                Le catalogue se charge après l&apos;exécution du seed Prisma (npx prisma db seed).
-              </p>
-            )}
           </div>
         </div>
       </section>
 
+      {/* ---------------- SIMULATEUR D'IMPACT ---------------- */}
+      <section id="impact" className="border-b border-border scroll-mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+          <div className="max-w-2xl mb-10">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+              Calculez votre <span className="text-primary">montée en compétence AppSec</span>
+            </h2>
+            <p className="mt-3 text-muted-foreground leading-relaxed">
+              Déplacez les deux curseurs : le simulateur estime en temps réel le nombre de
+              vulnérabilités critiques évitées chaque année et le temps nécessaire pour boucler
+              le parcours fondamental — puis l&apos;obtention de votre certificat.
+            </p>
+          </div>
+          <SimulateurImpact />
+        </div>
+      </section>
+
       {/* ---------------- OUTILS SECOPS ---------------- */}
-      <section id="outils" className="border-b border-border scroll-mt-16">
+      <section id="outils" className="border-b border-border bg-surface scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Outils <span className="text-primary">SecOps</span> & entraînement
@@ -267,7 +351,7 @@ export default async function PageMarketing() {
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {OUTILS.map(({ icone: Icone, titre, description }) => (
-              <div key={titre} className="flex gap-4 rounded-lg border border-border bg-surface p-6 hover:border-primary/50 transition-colors">
+              <div key={titre} className="flex gap-4 rounded-lg border border-border bg-background p-6 hover:border-primary/50 transition-colors">
                 <span className="shrink-0 w-11 h-11 rounded-md bg-primary/10 border border-primary/30 flex items-center justify-center">
                   <Icone size={22} stroke={1.7} className="text-primary" />
                 </span>
@@ -282,7 +366,7 @@ export default async function PageMarketing() {
       </section>
 
       {/* ---------------- FAQ ---------------- */}
-      <section id="faq" className="border-b border-border bg-surface scroll-mt-16">
+      <section id="faq" className="border-b border-border scroll-mt-16">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-center mb-3">
             Questions <span className="text-primary">fréquentes</span>
@@ -297,33 +381,37 @@ export default async function PageMarketing() {
       {/* ---------------- CTA FINAL ---------------- */}
       <section>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <div className="rounded-xl border-2 border-primary bg-[#111827] px-6 py-12 sm:px-12 text-center">
-            <IconUserShield size={40} stroke={1.4} className="text-[#1769FF] mx-auto mb-5" />
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Prêt à passer du côté <span className="text-[#1769FF]">Blinde</span> du code ?
-            </h2>
-            <p className="mt-3 text-[#9CA3AF] max-w-xl mx-auto leading-relaxed">
-              Créez votre compte, gagnez des XP à chaque lab, gravissez les rangs de
-              Script Kiddie à Architecte SecOps et obtenez votre certificat vérifiable.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/inscription"
-                className="inline-flex items-center gap-2 bg-[#1769FF] hover:bg-[#1254CC] text-white font-semibold px-7 py-3.5 rounded-md text-base transition-colors"
-              >
-                Créer mon compte gratuit
-                <IconArrowRight size={18} stroke={2} />
-              </Link>
-              <Link
-                href="/connexion"
-                className="inline-flex items-center gap-2 border border-[#374151] text-white font-semibold px-7 py-3.5 rounded-md text-base hover:bg-[#1F2937] transition-colors"
-              >
-                J&apos;ai déjà un compte
-              </Link>
+          <div className="relative overflow-hidden rounded-xl border-2 border-primary bg-[#111827] px-6 py-12 sm:px-12 text-center">
+            {/* Décor géométrique en arrière-plan du panneau */}
+            <CyberShaderArt variante="cta" className="absolute inset-0" />
+            <div className="relative">
+              <IconUserShield size={40} stroke={1.4} className="text-[#1769FF] mx-auto mb-5" />
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                Prêt à passer du côté <span className="text-[#1769FF]">Blinde</span> du code ?
+              </h2>
+              <p className="mt-3 text-[#9CA3AF] max-w-xl mx-auto leading-relaxed">
+                Créez votre compte, gagnez des XP à chaque lab, gravissez les rangs de
+                Script Kiddie à Architecte SecOps et obtenez votre certificat vérifiable.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/inscription"
+                  className="inline-flex items-center gap-2 bg-[#1769FF] hover:bg-[#1254CC] text-white font-semibold px-7 py-3.5 rounded-md text-base transition-colors"
+                >
+                  Créer mon compte gratuit
+                  <IconArrowRight size={18} stroke={2} />
+                </Link>
+                <Link
+                  href="/connexion"
+                  className="inline-flex items-center gap-2 border border-[#374151] text-white font-semibold px-7 py-3.5 rounded-md text-base hover:bg-[#1F2937] transition-colors"
+                >
+                  J&apos;ai déjà un compte
+                </Link>
+              </div>
+              <p className="mt-6 text-xs text-[#6B7280]">
+                Compte de démonstration : demo@faillelab.fr / Demo1234!
+              </p>
             </div>
-            <p className="mt-6 text-xs text-[#6B7280]">
-              Compte de démonstration : demo@faillelab.fr / Demo1234!
-            </p>
           </div>
         </div>
       </section>

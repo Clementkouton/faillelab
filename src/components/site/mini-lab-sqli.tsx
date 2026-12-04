@@ -13,6 +13,7 @@ import {
   IconChevronRight,
   IconTerminal2,
   IconRefresh,
+  IconWand,
 } from "@tabler/icons-react";
 import HlCode from "@/components/code/hl-code";
 
@@ -42,6 +43,15 @@ export default function MiniLabSqli() {
     setMotDePasse("");
     setEtat("repos");
     setIndiceOuvert(false);
+  };
+
+  // Bouton d'aide : insère le payload canonique dans les deux champs.
+  // La requête devient : WHERE email = '' OR '1'='1' AND motdepasse = '' OR '1'='1'
+  // → toujours vraie, quelle que soit la priorité des opérateurs.
+  const remplirPayload = () => {
+    setEmail("' OR '1'='1");
+    setMotDePasse("' OR '1'='1");
+    setEtat("repos");
   };
 
   return (
@@ -111,6 +121,15 @@ export default function MiniLabSqli() {
               >
                 Se connecter
                 <IconChevronRight size={16} stroke={2} />
+              </button>
+              <button
+                type="button"
+                onClick={remplirPayload}
+                className="inline-flex items-center gap-1.5 border border-[#1769FF] text-[#60A5FA] text-sm font-semibold px-3 py-2.5 rounded-md hover:bg-[rgba(23,105,255,0.14)] transition-colors"
+                title="Insère le payload « ' OR '1'='1 » dans les deux champs"
+              >
+                <IconWand size={15} stroke={1.8} />
+                Remplir un payload d&apos;attaque
               </button>
               <button
                 type="button"
