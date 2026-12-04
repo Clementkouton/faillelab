@@ -1,16 +1,20 @@
 "use client";
 
-// Éditeur de correctif : Monaco Editor avec repli automatique sur une
-// zone de texte stylisée si le CDN n'est pas joignable (6 secondes).
+// Éditeur de correctif : Monaco Editor synchronisé avec le bouton Soleil /
+// Lune (next-themes). Passe dynamiquement du thème sombre (base « vs-dark »)
+// au thème clair (base « vs », équivalent de « light ») avec les couleurs de
+// la charte FailleLab. Repli automatique sur une zone de texte stylisée si le
+// CDN n'est pas joignable (6 secondes).
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
 import { IconBrandCodesandbox, IconCodePlus, IconPencilOff } from "@tabler/icons-react";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => (
-    <div className="h-full flex items-center justify-center bg-[#0b1220] text-[#6B7280] text-sm">
+    <div className="h-full flex items-center justify-center bg-surface text-muted-foreground text-sm">
       Chargement de Monaco…
     </div>
   ),
@@ -38,6 +42,12 @@ export default function EditeurCorrectif({
   const [repliForce, setRepliForce] = useState(false);
   const minuteurRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Thème actuel de la plateforme : sombre par défaut (defaultTheme="dark"),
+  // bascule instantanément au clic sur le bouton Soleil / Lune.
+  const { resolvedTheme } = useTheme();
+  const sombreActif = resolvedTheme !== "light";
+  const themeMonaco = sombreActif ? "faillelab-sombre" : "faillelab-clair";
+
   useEffect(() => {
     minuteurRef.current = setTimeout(() => {
       setRepliForce((v) => (monacoPret ? v : true));
@@ -50,7 +60,7 @@ export default function EditeurCorrectif({
   const langMonaco = LANGUES_MONACO[langage] ?? "javascript";
 
   return (
-    <div className="relative rounded-lg overflow-hidden border border-[#374151]">
+    <div className="relative rounded-lg overflow-hidden border border-border">
       {repliForce && !monacoPret ? (
         <div>
           <p className="flex items-center gap-2 text-xs text-muted-foreground bg-surface border-b border-border px-3 py-2">
@@ -63,7 +73,7 @@ export default function EditeurCorrectif({
             spellCheck={false}
             aria-label="Éditeur de correctif"
             style={{ height }}
-            className="w-full bg-[#0b1220] text-[#E5E7EB] font-mono text-[13px] leading-relaxed p-4 focus:outline-none resize-y"
+            className="w-full bg-white text-[#111827] font-mono text-[13px] leading-relaxed p-4 focus:outline-none resize-y dark:bg-[#0b1220] dark:text-[#E5E7EB]"
           />
         </div>
       ) : (
@@ -71,7 +81,7 @@ export default function EditeurCorrectif({
           <MonacoEditor
             height={`${hauteur}px`}
             language={langMonaco}
-            theme="faillelab-sombre"
+            theme={themeMonaco}
             value={valeur}
             onChange={(v) => onChange(v ?? "")}
             onMount={() => {
@@ -79,6 +89,7 @@ export default function EditeurCorrectif({
               if (minuteurRef.current) clearTimeout(minuteurRef.current);
             }}
             beforeMount={(monaco) => {
+              // Mode sombre — base « vs-dark », fond terminal de la charte.
               monaco.editor.defineTheme("faillelab-sombre", {
                 base: "vs-dark",
                 inherit: true,
@@ -87,6 +98,17 @@ export default function EditeurCorrectif({
                   "editor.background": "#0B1220",
                   "editorLineNumber.foreground": "#374151",
                   "editor.selectionBackground": "#1769FF55",
+                },
+              });
+              // Mode clair — base « vs » (thème light), fond blanc strict.
+              monaco.editor.defineTheme("faillelab-clair", {
+                base: "vs",
+                inherit: true,
+                rules: [{ token: "comment", foreground: "6B7280", fontStyle: "italic" }],
+                colors: {
+                  "editor.background": "#FFFFFF",
+                  "editorLineNumber.foreground": "#9CA3AF",
+                  "editor.selectionBackground": "#1769FF33",
                 },
               });
             }}

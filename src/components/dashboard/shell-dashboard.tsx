@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useTheme } from "@/components/fournisseur-theme";
+import ThemeToggle from "@/components/theme-toggle";
 import LogoMarque from "@/components/logo";
 import {
   IconLayoutDashboard,
@@ -17,8 +17,6 @@ import {
   IconSettings,
   IconChevronLeft,
   IconChevronRight,
-  IconSun,
-  IconMoonStars,
   IconLogout,
   IconMenu2,
   IconX,
@@ -57,7 +55,6 @@ function ContenuSidebar({
 }) {
   const chemin = usePathname();
   const router = useRouter();
-  const { theme, basculer } = useTheme();
 
   const deconnecter = async () => {
     await fetch("/api/auth/deconnexion", { method: "POST" });
@@ -107,17 +104,13 @@ function ContenuSidebar({
       </nav>
 
       <div className={`px-2 pb-2 space-y-2 ${replie ? "flex flex-col items-center" : ""}`}>
-        <button
-          type="button"
-          onClick={basculer}
-          className={`w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-[#1F2937] hover:text-white transition-colors ${
-            replie ? "justify-center px-2" : ""
-          }`}
-          aria-label={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
-        >
-          {theme === "sombre" ? <IconSun size={19} stroke={1.8} className="text-[#F59E0B]" /> : <IconMoonStars size={19} stroke={1.8} className="text-[#93C5FD]" />}
-          {!replie && <span>{theme === "sombre" ? "Mode clair" : "Mode sombre"}</span>}
-        </button>
+        {/* Bouton Soleil / Lune — au-dessus du profil utilisateur. La sidebar
+            reste sur fond sombre fixe : couleurs de texte forcées pour rester
+            lisibles quel que soit le thème actif. */}
+        <ThemeToggle
+          showLabel={!replie}
+          className={replie ? "w-full px-2 py-2.5 text-[#E5E7EB]" : "w-full py-2.5 text-[#E5E7EB]"}
+        />
 
         {!replie && (
           <div className="rounded-md border border-[#374151] bg-[#1F2937] p-3">
