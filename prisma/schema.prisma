@@ -25,6 +25,8 @@ model User {
   id               String    @id @default(cuid())
   name             String
   email            String    @unique
+  username         String?   @unique
+  isPublicProfile  Boolean   @default(false)
   passwordHash     String
   emailVerified    DateTime?
   verificationToken String?  @unique

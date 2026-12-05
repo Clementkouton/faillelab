@@ -80,13 +80,16 @@ async function main() {
   }
 
   // Compte de démonstration : demo@faillelab.fr / Demo1234!
+  // Le profil public /u/demo sert de vitrine : username « demo » + profil public activé.
   const hash = await bcrypt.hash('Demo1234!', 12);
   const demo = await prisma.user.upsert({
     where: { email: 'demo@faillelab.fr' },
-    update: {},
+    update: { username: 'demo', isPublicProfile: true },
     create: {
       name: 'Démo FailleLab',
       email: 'demo@faillelab.fr',
+      username: 'demo',
+      isPublicProfile: true,
       passwordHash: hash,
       emailVerified: new Date(),
       xp: 100,
