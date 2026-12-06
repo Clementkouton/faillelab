@@ -24,6 +24,9 @@
       }
     ],
     "paths": {
+      "@/prisma/data/*": [
+        "./prisma/data/*"
+      ],
       "@/*": [
         "./src/*"
       ]
