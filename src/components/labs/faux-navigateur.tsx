@@ -18,6 +18,8 @@ import {
   IconX,
   IconEyeOff,
   IconBulb,
+  IconWorld,
+  IconFileCode,
 } from "@tabler/icons-react";
 
 interface Props {
@@ -88,6 +90,9 @@ export default function FauxNavigateur({ simulation, surExploit }: Props) {
         {simulation.type === "factures" && <VueFactures simulation={simulation} notifier={notifier} testerPatterns={testerPatterns} />}
         {simulation.type === "fuite-md5" && <VueFuiteMd5 simulation={simulation} notifier={notifier} testerPatterns={testerPatterns} />}
         {simulation.type === "chatbot" && <VueChatbot simulation={simulation} notifier={notifier} testerPatterns={testerPatterns} />}
+        {simulation.type === "url" && <VueUrl simulation={simulation} notifier={notifier} testerPatterns={testerPatterns} />}
+        {simulation.type === "terminal" && <VueTerminal simulation={simulation} notifier={notifier} testerPatterns={testerPatterns} />}
+        {simulation.type === "editeur" && <VueEditeur simulation={simulation} notifier={notifier} testerPatterns={testerPatterns} />}
       </div>
 
       {/* Inspecteur HTTP (DevTools simulé) */}
@@ -746,6 +751,251 @@ function VueChatbot({
           <IconX size={15} stroke={1.8} />
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Type "url" : barre d'adresse manipulable                            */
+/* ------------------------------------------------------------------ */
+
+function VueUrl({
+  simulation,
+  notifier,
+  testerPatterns,
+}: {
+  simulation: Simulation;
+  notifier: (e: boolean, p: string, d: DevTools) => void;
+  testerPatterns: (t: string) => boolean;
+}) {
+  const u = simulation.url;
+  const [url, setUrl] = useState(u?.urlDepart ?? simulation.siteUrl);
+  const [charge, setCharge] = useState<null | { exploite: boolean }>(null);
+
+  if (!u) return null;
+
+  const soumettre = () => {
+    const exploite = testerPatterns(url);
+    setCharge({ exploite });
+    notifier(exploite, url, {
+      statut: exploite ? simulation.devtools.statutSucces : simulation.devtools.statutEchec,
+      corps: exploite ? simulation.devtools.corpsSucces : simulation.devtools.corpsEchec,
+      payload: url,
+    });
+  };
+
+  return (
+    <div>
+      <div className="space-y-3">
+        <label htmlFor="sim-url-libre" className="block text-xs font-medium text-[#D1D5DB]">
+          Barre d&apos;adresse — modifiez l&apos;URL puis chargez la page
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="sim-url-libre"
+            type="text"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") soumettre();
+            }}
+            autoComplete="off"
+            spellCheck={false}
+            className="flex-1 bg-[#111827] border border-[#374151] rounded-md px-3 py-2.5 text-xs text-white font-mono placeholder:text-[#6B7280] focus:outline-none focus:border-[#1769FF]"
+          />
+          <button
+            type="button"
+            onClick={soumettre}
+            className="shrink-0 inline-flex items-center gap-2 bg-[#1769FF] hover:bg-[#1254CC] text-white text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
+          >
+            <IconWorld size={15} stroke={1.8} />
+            {simulation.bouton}
+          </button>
+        </div>
+        <p className="text-[11px] text-[#6B7280] flex items-center gap-1.5">
+          <IconEyeOff size={12} stroke={1.8} />
+          {u.reponseLegitime}
+        </p>
+      </div>
+
+      {charge && !charge.exploite && (
+        <div className="mt-4 rounded-md border border-[#374151] bg-[#1F2937] p-3">
+          <p className="text-xs text-[#9CA3AF] leading-relaxed whitespace-pre-wrap">
+            {u.reponseLegitime}
+          </p>
+        </div>
+      )}
+      {charge?.exploite && (
+        <div className="mt-4 rounded-md border border-[rgba(239,68,68,0.5)] bg-[rgba(239,68,68,0.1)] p-4 space-y-2">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#FCA5A5]">
+            <IconAlertTriangle size={16} stroke={1.8} />
+            {simulation.messageSucces}
+          </p>
+          {simulation.donneesExtraites?.map((ligne, i) => (
+            <p key={i} className="text-xs text-[#9CA3AF] font-mono">
+              {ligne}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Type "terminal" : invite de commandes simulée                       */
+/* ------------------------------------------------------------------ */
+
+function VueTerminal({
+  simulation,
+  notifier,
+  testerPatterns,
+}: {
+  simulation: Simulation;
+  notifier: (e: boolean, p: string, d: DevTools) => void;
+  testerPatterns: (t: string) => boolean;
+}) {
+  const t = simulation.terminal;
+  const [commande, setCommande] = useState("");
+  const [journal, setJournal] = useState<string[]>(t ? [t.historiqueInitial] : []);
+
+  if (!t) return null;
+
+  const executer = () => {
+    const cmd = commande.trim();
+    if (!cmd) return;
+    const exploite = testerPatterns(cmd);
+    const regle = t.regles.find((r) => {
+      try {
+        return new RegExp(r.pattern, "i").test(cmd);
+      } catch {
+        return false;
+      }
+    });
+    const sortie = regle?.reponse ?? t.reponseDefaut;
+    setJournal((j) => [...j.slice(-8), `${t.invite} ${cmd}`, sortie, ""]);
+    notifier(exploite, cmd, {
+      statut: exploite ? simulation.devtools.statutSucces : simulation.devtools.statutEchec,
+      corps: exploite ? simulation.devtools.corpsSucces : simulation.devtools.corpsEchec,
+      payload: cmd,
+    });
+    setCommande("");
+  };
+
+  return (
+    <div>
+      <div className="rounded-md border border-[#374151] bg-[#0B1220] p-3 font-mono text-[11px] leading-relaxed max-h-64 overflow-y-auto">
+        {journal.map((ligne, i) => (
+          <p
+            key={i}
+            className={`whitespace-pre-wrap ${ligne.startsWith(t.invite) ? "text-[#E5E7EB]" : "text-[#9CA3AF]"}`}
+          >
+            {ligne || "\u00A0"}
+          </p>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <div className="flex-1 flex items-center gap-2 bg-[#111827] border border-[#374151] rounded-md px-3 py-2.5">
+          <span className="text-[#10B981] text-xs font-mono shrink-0">{t.invite}</span>
+          <input
+            type="text"
+            value={commande}
+            onChange={(e) => setCommande(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") executer();
+            }}
+            autoComplete="off"
+            spellCheck={false}
+            aria-label="Commande à exécuter"
+            className="flex-1 bg-transparent text-xs text-white font-mono placeholder:text-[#6B7280] focus:outline-none"
+            placeholder="Saisissez une commande puis Entrée…"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={executer}
+          className="shrink-0 inline-flex items-center gap-2 bg-[#1769FF] hover:bg-[#1254CC] text-white text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
+        >
+          <IconTerminal2 size={15} stroke={1.8} />
+          Exécuter
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Type "editeur" : zone de payload libre (XML, JWT, JSON, GraphQL…)   */
+/* ------------------------------------------------------------------ */
+
+function VueEditeur({
+  simulation,
+  notifier,
+  testerPatterns,
+}: {
+  simulation: Simulation;
+  notifier: (e: boolean, p: string, d: DevTools) => void;
+  testerPatterns: (t: string) => boolean;
+}) {
+  const e = simulation.editeur;
+  const [contenu, setContenu] = useState(e?.valeurDepart ?? "");
+
+  if (!e) return null;
+
+  const soumettre = () => {
+    const exploite = testerPatterns(contenu);
+    notifier(exploite, contenu, {
+      statut: exploite ? simulation.devtools.statutSucces : simulation.devtools.statutEchec,
+      corps: exploite ? simulation.devtools.corpsSucces : simulation.devtools.corpsEchec,
+      payload: contenu.slice(0, 400),
+    });
+  };
+
+  return (
+    <div>
+      <div className="space-y-3">
+        <label htmlFor="sim-editeur-libre" className="block text-xs font-medium text-[#D1D5DB]">
+          {e.label}
+        </label>
+        <textarea
+          id="sim-editeur-libre"
+          rows={7}
+          value={contenu}
+          onChange={(e2) => setContenu(e2.target.value)}
+          placeholder={e.placeholder}
+          spellCheck={false}
+          className="w-full bg-[#111827] border border-[#374151] rounded-md px-3 py-2.5 text-xs text-white font-mono placeholder:text-[#6B7280] focus:outline-none focus:border-[#1769FF] resize-y"
+        />
+        <button
+          type="button"
+          onClick={soumettre}
+          className="inline-flex items-center gap-2 bg-[#1769FF] hover:bg-[#1254CC] text-white text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
+        >
+          <IconFileCode size={15} stroke={1.8} />
+          {simulation.bouton}
+        </button>
+      </div>
+
+      {contenu && testerPatterns(contenu) && (
+        <div className="mt-4 rounded-md border border-[rgba(239,68,68,0.5)] bg-[rgba(239,68,68,0.1)] p-4 space-y-2">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#FCA5A5]">
+            <IconAlertTriangle size={16} stroke={1.8} />
+            {simulation.messageSucces}
+          </p>
+          {simulation.donneesExtraites?.map((ligne, i) => (
+            <p key={i} className="text-xs text-[#9CA3AF] font-mono">
+              {ligne}
+            </p>
+          ))}
+        </div>
+      )}
+      {contenu && !testerPatterns(contenu) && (
+        <div className="mt-4 rounded-md border border-[#374151] bg-[#1F2937] p-3">
+          <p className="text-xs text-[#9CA3AF] font-mono">
+            Traitement côté serveur… aucune anomalie détectée avec cette entrée.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
