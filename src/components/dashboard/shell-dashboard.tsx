@@ -10,6 +10,7 @@ import LogoMarque from "@/components/logo";
 import {
   IconLayoutDashboard,
   IconFlask,
+  IconBinaryTree,
   IconCodeAsterisk,
   IconLockAccess,
   IconGauge,
@@ -26,7 +27,8 @@ import {
 
 const NAVIGATION = [
   { href: "/dashboard", label: "Tableau de bord", icone: IconLayoutDashboard },
-  { href: "/dashboard/labs", label: "Cours & Labs OWASP", icone: IconFlask },
+  { href: "/dashboard/labs", label: "Académie (31 labs)", icone: IconFlask },
+  { href: "/dashboard/arbre-competences", label: "Arbre de compétences", icone: IconBinaryTree },
   { href: "/dashboard/auditeur", label: "Auditeur de Code IA", icone: IconCodeAsterisk },
   { href: "/dashboard/outils", label: "Boîte à outils JWT/Hash", icone: IconLockAccess },
   { href: "/dashboard/revue-de-code", label: "Mode Revue de Code", icone: IconGauge },

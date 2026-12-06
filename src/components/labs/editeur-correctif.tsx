@@ -72,7 +72,7 @@ export default function EditeurCorrectif({
             onChange={(e) => onChange(e.target.value)}
             spellCheck={false}
             aria-label="Éditeur de correctif"
-            style={{ height }}
+            style={{ height: hauteur }}
             className="w-full bg-white text-[#111827] font-mono text-[13px] leading-relaxed p-4 focus:outline-none resize-y dark:bg-[#0b1220] dark:text-[#E5E7EB]"
           />
         </div>
