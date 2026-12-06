@@ -10,7 +10,10 @@ export type TypeSimulation =
   | "virement"
   | "factures"
   | "fuite-md5"
-  | "chatbot";
+  | "chatbot"
+  | "url"
+  | "terminal"
+  | "editeur";
 
 export interface TestRemediation {
   description: string;
@@ -58,8 +61,26 @@ export interface Simulation {
     regles: { pattern: string; reponse: string }[];
     reponseDefaut: string;
   };
-  /** Cible de la validation : formulaire, URL, zone de texte, action ou conversation. */
-  champValidation: "formulaire" | "url" | "commentaire" | "action" | "motdepasse" | "conversation";
+  /** Manipulation d'URL (simulation "url") : barre d'adresse éditable. */
+  url?: {
+    urlDepart: string;
+    reponseLegitime: string;
+  };
+  /** Terminal interactif (simulation "terminal") : commandes et réponses dynamiques. */
+  terminal?: {
+    invite: string;
+    historiqueInitial: string;
+    regles: { pattern: string; reponse: string }[];
+    reponseDefaut: string;
+  };
+  /** Éditeur de payload (simulation "editeur") : zone de texte libre (XML, JWT, JSON, GraphQL…). */
+  editeur?: {
+    label: string;
+    placeholder: string;
+    valeurDepart: string;
+  };
+  /** Cible de la validation : formulaire, URL, zone de texte, action, conversation, terminal ou éditeur. */
+  champValidation: "formulaire" | "url" | "commentaire" | "action" | "motdepasse" | "conversation" | "terminal" | "editeur";
   /** Regex (source) dont une seule suffit à valider l'exploit. */
   patternsReussite?: string[];
   /** Message affiché dans le faux navigateur quand la faille est exploitée. */
@@ -115,6 +136,8 @@ export interface LessonContent {
   sousLeCapot: SousLeCapot;
   theorie: Theorie;
   remediation: Remediation;
+  /** 3 indices progressifs : 1 = orientation, 2 = indice technique, 3 = payload exact commenté. */
+  indices: string[];
   /** Fiche mémo téléchargeable en Markdown après le quiz. */
   memo: string;
 }
