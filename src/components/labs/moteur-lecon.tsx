@@ -30,6 +30,9 @@ import {
   IconBolt,
   IconRefresh,
   IconPrinter,
+  IconBulb,
+  IconLock,
+  IconLockOpen,
 } from "@tabler/icons-react";
 
 export interface LeconChargee {
@@ -48,6 +51,7 @@ export interface LeconChargee {
     sousLeCapot: import("@/prisma/data/types").SousLeCapot;
     theorie: import("@/prisma/data/types").Theorie;
     remediation: import("@/prisma/data/types").Remediation;
+    indices?: string[];
     memo: string;
   };
   quiz: { id: string; question: string; options: string[]; correctIndex: number; explanation: string }[];
@@ -81,6 +85,8 @@ export default function MoteurLecon({ lecon, progressionInitiale, langagePrefere
   const [dernierPayload, setDernierPayload] = useState("");
   const [assistantOuvert, setAssistantOuvert] = useState(false);
   const [langage, setLangage] = useState<Langage>(langagePrefere);
+  // Indices progressifs : nb d'indices déverrouillés (0 à 3).
+  const [indicesReveles, setIndicesReveles] = useState(0);
 
   // Étape 4
   const [code, setCode] = useState(lecon.content.remediation.codeVulnere[langagePrefere]);
@@ -95,6 +101,9 @@ export default function MoteurLecon({ lecon, progressionInitiale, langagePrefere
   const [resultatFinal, setResultatFinal] = useState<{ xpGagne: number; rang: string; nouveau: boolean } | null>(null);
 
   const completedInitialement = progressionInitiale?.completed ?? false;
+
+  // Les 3 indices progressifs de la leçon (optionnel : compatibilité anciennes leçons).
+  const indices = lecon.content.indices ?? [];
 
   const enregistrerEtape = useCallback(
     (step: number) => {
@@ -343,6 +352,57 @@ export default function MoteurLecon({ lecon, progressionInitiale, langagePrefere
               <p className="text-sm leading-relaxed">{lecon.content.mission}</p>
             </div>
 
+            {indices.length > 0 && (
+              <div className="rounded-lg border border-border bg-surface p-4">
+                <h2 className="flex items-center gap-2 font-bold mb-1">
+                  <IconBulb size={17} stroke={1.8} className="text-[#F59E0B]" />
+                  Indices progressifs
+                </h2>
+                <p className="text-[11px] text-muted-foreground mb-3">
+                  Débloquez-les un par un — le troisième contient le payload exact commenté.
+                </p>
+                <ol className="space-y-2">
+                  {indices.map((indice, i) => {
+                    const ouvert = indicesReveles > i;
+                    const dispo = indicesReveles >= i;
+                    return (
+                      <li key={i}>
+                        {ouvert ? (
+                          <div className="rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/5 px-3 py-2.5">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B] mb-1">
+                              Indice {i + 1} — {["orientation", "indice technique", "payload exact commenté"][i] ?? "détail"}
+                            </p>
+                            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">{indice}</p>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!dispo}
+                            onClick={() => setIndicesReveles(i + 1)}
+                            className={`w-full flex items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                              dispo
+                                ? "border-border hover:border-[#F59E0B]/60 hover:text-foreground text-muted-foreground"
+                                : "border-border/60 text-muted-foreground/40 cursor-not-allowed"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              {dispo ? (
+                                <IconLockOpen size={14} stroke={1.8} className="text-[#F59E0B]" />
+                              ) : (
+                                <IconLock size={14} stroke={1.8} />
+                              )}
+                              Indice {i + 1} — {["orientation", "indice technique", "payload exact"][i] ?? "détail"}
+                            </span>
+                            {dispo && <span className="text-[10px]">Révéler</span>}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
+
             {exploite ? (
               <div className="rounded-lg border border-success/50 bg-success/10 p-4 flex items-start gap-3">
                 <IconCircleCheck size={20} stroke={1.8} className="text-success shrink-0 mt-0.5" />
@@ -358,7 +418,7 @@ export default function MoteurLecon({ lecon, progressionInitiale, langagePrefere
                 <IconAlertTriangle size={18} stroke={1.8} className="text-[#F59E0B] shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   La validation est automatique : dès que votre payload déclenche la condition de faille,
-                  l&apos;écran de succès apparaît. Bloqué ? Utilisez le tuteur IA (indice niveau 1).
+                  l&apos;écran de succès apparaît. Bloqué ? Révélez les indices progressifs ou utilisez le tuteur IA.
                 </p>
               </div>
             )}
