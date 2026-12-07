@@ -24,9 +24,8 @@ enum Difficulty {
 model User {
   id               String    @id @default(cuid())
   name             String
-  email            String    @unique
   username         String?   @unique
-  isPublicProfile  Boolean   @default(false)
+  email            String    @unique
   passwordHash     String
   emailVerified    DateTime?
   verificationToken String?  @unique
@@ -37,6 +36,7 @@ model User {
   streak           Int       @default(0)
   lastActiveAt     DateTime?
   preferredLang    String    @default("javascript")
+  isPublicProfile  Boolean   @default(false)
   role             Role      @default(USER)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
