@@ -1,12 +1,17 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { obtenirSession, obtenirUtilisateur } from "@/lib/auth";
+import { chargerLeconComplete } from "@/lib/catalogue-cours";
 import MoteurLecon, { type LeconChargee } from "@/components/labs/moteur-lecon";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const lecon = await prisma.lesson.findUnique({ where: { slug }, select: { title: true } });
-  return { title: lecon?.title ?? "Lab" };
+  // Base d'abord, repli statique ensuite (le titre s'affiche même sans seed).
+  const [leconDb, leconStatique] = await Promise.all([
+    prisma.lesson.findUnique({ where: { slug }, select: { title: true } }).catch(() => null),
+    chargerLeconComplete(slug),
+  ]);
+  return { title: leconDb?.title ?? leconStatique?.title ?? "Lab" };
 }
 
 export default async function PageLecon({ params }: { params: Promise<{ slug: string }> }) {
@@ -16,15 +21,16 @@ export default async function PageLecon({ params }: { params: Promise<{ slug: st
   const utilisateur = await obtenirUtilisateur();
   if (!session || !utilisateur) return null;
 
-  const lecon = await prisma.lesson.findUnique({
-    where: { slug, isPublished: true },
-    include: { quizzes: { select: { id: true, question: true, options: true, correctIndex: true, explanation: true } } },
-  });
+  // Repli garanti : le lab s'ouvre même si le seed n'a pas encore été
+  // exécuté sur la base de production (les 31 cours de prisma/data/).
+  const lecon = await chargerLeconComplete(slug);
   if (!lecon) notFound();
 
-  const progres = await prisma.userProgress.findUnique({
-    where: { userId_lessonId: { userId: session.userId, lessonId: lecon.id } },
-  });
+  const progres = lecon.id.startsWith("statique-")
+    ? null
+    : await prisma.userProgress.findUnique({
+        where: { userId_lessonId: { userId: session.userId, lessonId: lecon.id } },
+      });
 
   const chargee: LeconChargee = {
     id: lecon.id,
@@ -35,8 +41,8 @@ export default async function PageLecon({ params }: { params: Promise<{ slug: st
     xpReward: lecon.xpReward,
     estimatedMinutes: lecon.estimatedMinutes,
     summary: lecon.summary,
-    content: lecon.contentJson as unknown as LeconChargee["content"],
-    quiz: lecon.quizzes,
+    content: lecon.content as unknown as LeconChargee["content"],
+    quiz: lecon.quiz,
   };
 
   const langageValide = (valeur: string): "nodejs" | "php" | "python" | "java" => {

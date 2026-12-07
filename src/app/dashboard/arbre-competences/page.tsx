@@ -1,5 +1,8 @@
+// Arbre de compétences (serveur) : catalogue « DB + repli » — les 31 nœuds
+// s'affichent même si le seed n'a pas encore été exécuté sur la base (Neon).
 import { prisma } from "@/lib/prisma";
-import { obtenirSession } from "@/lib/auth";
+import { obtenirSession, obtenirUtilisateur, rangPourXp } from "@/lib/auth";
+import { chargerCatalogue } from "@/lib/catalogue-cours";
 import ArbreCompetences, { type NoeudLecon } from "@/components/dashboard/arbre-competences";
 
 export const metadata = { title: "Arbre de compétences" };
@@ -18,18 +21,23 @@ export default async function PageArbreCompetences() {
   const session = await obtenirSession();
   if (!session) return null;
 
-  const [lecons, progres] = await Promise.all([
-    prisma.lesson.findMany({
-      where: { isPublished: true },
-      orderBy: { order: "asc" },
-    }),
-    prisma.userProgress.findMany({ where: { userId: session.userId } }),
+  const [lecons, progres, utilisateur] = await Promise.all([
+    chargerCatalogue(),
+    prisma.userProgress
+      .findMany({
+        where: { userId: session.userId },
+        select: { lessonId: true, completed: true, currentStep: true },
+      })
+      .catch(() => []),
+    obtenirUtilisateur(),
   ]);
 
+  const rang = rangPourXp(utilisateur?.xp ?? 0);
+
   const noeuds: NoeudLecon[] = lecons.map((lecon) => {
-    const p = progres.find((x) => x.lessonId === lecon.id);
+    const p = lecon.id ? progres.find((x) => x.lessonId === lecon.id) : undefined;
     return {
-      id: lecon.id,
+      id: lecon.id ?? lecon.slug,
       slug: lecon.slug,
       title: lecon.title,
       category: lecon.category,
@@ -37,9 +45,10 @@ export default async function PageArbreCompetences() {
       xpReward: lecon.xpReward,
       estimatedMinutes: lecon.estimatedMinutes,
       order: lecon.order,
+      summary: lecon.summary,
       terminee: p?.completed ?? false,
       demarree: Boolean(p && !p.completed),
-      quizScore: p?.quizScore ?? null,
+      etape: p?.currentStep ?? null,
       fondateur: SLUGS_FONDATEURS.has(lecon.slug),
     };
   });
@@ -55,7 +64,12 @@ export default async function PageArbreCompetences() {
         </p>
       </header>
 
-      <ArbreCompetences noeuds={noeuds} />
+      <ArbreCompetences
+        noeuds={noeuds}
+        rangActuel={rang.nom}
+        rangSuivant={rang.suivant?.nom ?? null}
+        xpUtilisateur={utilisateur?.xp ?? 0}
+      />
     </div>
   );
 }
