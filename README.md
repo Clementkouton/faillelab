@@ -1,93 +1,83 @@
 # FailleLab — Comprenez les failles. Blindez votre code.
 
-**FailleLab** est une plateforme éducative francophone de cybersécurité web. Elle reproduit l'expérience des labs légaux type Hacksplaining : l'apprenant **attaque** un faux site, **analyse** la faille sous le capot, **corrige** le code dans son langage, puis valide avec un quiz — accompagné en temps réel par un tuteur IA propulsé par Groq.
+Plateforme éducative francophone de cybersécurité web : labs interactifs de la vie
+réelle, tuteur IA en temps réel (Groq), auditeur de code, certificats vérifiables
+et portfolios SecOps publics. **Toutes les simulations sont 100 % locales et
+défensives** — voir la charte sur `/ethique-securite`.
 
-> Tout est 100 % simulé (domaines `.local`) : aucune technique n'est destinée à des systèmes réels.
+## Stack
 
-## Fonctionnalités
+- **Next.js 16** (App Router + Turbopack) · React 19 · TypeScript
+- **Prisma 6** + PostgreSQL (Neon)
+- **Tailwind CSS v4** (`@custom-variant dark`, zéro dégradé)
+- **@tabler/icons-react** (unique bibliothèque d'icônes)
+- Groq SDK (tuteur IA), nodemailer (e-mails), Monaco Editor (mode Défense)
 
-- **6 labs interactifs** (cycle Red Team → sous le capot → théorie → Blue Team → quiz) : Injection SQL, XSS réfléchi & stocké, CSRF, IDOR, hachage faible MD5, Prompt Injection LLM.
-- **Faux navigateur + Inspecteur HTTP simulé** : chaque lab affiche la requête réelle construite côté serveur, payload surligné.
-- **Éditeur Monaco** : l'apprenant écrit son correctif ; une batterie de tests vérifie que l'attaque est bloquée sans casser la fonctionnalité légitime.
-- **Correctifs en 4 langages** : Node.js, PHP, Python, Java (comparaison vulnérable/sécurisé).
-- **Tuteur IA Groq streaming** : indices à 3 niveaux, analyse de payload, vérification de correctif — avec garde-fous éthiques stricts (refus d'aider sur de vrais domaines).
-- **Auditeur de Code Express** : collez n'importe quel extrait, recevez un rapport par sévérité + version corrigée, historique persistant.
-- **Mode Revue de Code** : jeu réflexe chronométré — trouvez la ligne vulnérable, bonus d'XP sous 20 s.
-- **Gamification** : XP, rangs (Script Kiddie → Architecte SecOps), série de jours actifs (streak).
-- **Certificats vérifiables** : imprimables en PDF, code public d'authenticité.
-- **Boîte à outils SecOps** : décodeur JWT avec détection `alg:none`, encodage Base64/URL/HTML, SHA-256 (100 % côté client).
-- **Authentification complète** : inscription avec e-mail de vérification (Gmail SMTP), réinitialisation de mot de passe, sessions JWT HttpOnly.
+## Pages publiques
 
-## Pile technique
-
-| Couche | Choix |
-| --- | --- |
-| Framework | Next.js 16 (App Router, React 19, TypeScript) |
-| Base de données | PostgreSQL — **Neon** (Prisma ORM) |
-| IA | **Groq** `llama-3.3-70b-versatile` (streaming) |
-| E-mails | Gmail SMTP (Nodemailer) |
-| Éditeur | Monaco Editor |
-| Styles | Tailwind CSS 4 — palette stricte #1769FF / #111827, zéro dégradé |
-| Icônes | Tabler Icons |
+| Route | Contenu |
+|---|---|
+| `/` | Landing enrichie : mini-lab SQLi jouable (bouton payload d'attaque), bandeau technologies, catalogue temps réel avec repli codé en dur, simulateur d'impact, arts géométriques animés |
+| `/catalogue` | Catalogue complet : recherche instantanée, filtres famille/niveau, 6 labs fondamentaux + modules avancés (prérequis, compétences, XP) |
+| `/simulateur` | 3 mini-failles sans inscription (SQLi, XSS réfléchie, IDOR) + inspecteur HTTP temps réel |
+| `/outils` | Décodeur JWT et générateur SHA-256 interactifs (Web Crypto) + 4 outils membres Groq |
+| `/certificat/[code]` | Vérification publique avec rendu imprimable — **code de démo permanent `FL-DEMO-2026`** |
+| `/certificat/verifier` | Formulaire de vérification par code |
+| `/u/[username]` | Portfolio SecOps public (identité, rang, XP, série, labs, badges, badge Markdown GitHub) — **profil de démo permanent `/u/demo`** |
+| `/ethique-securite` | Charte éthique, cadre légal, isolation technique, bug bounty interne, Hall of Fame |
 
 ## Démarrage rapide
 
 ```bash
-# 1. Dépendances (+ génération du client Prisma via postinstall)
+# 1. Dépendances
 npm install
 
 # 2. Variables d'environnement
-cp .env.example .env
-# → renseignez DATABASE_URL (Neon), JWT_SECRET, GROQ_API_KEY, GMAIL_*
+cp .env.example .env   # puis renseigner DATABASE_URL, JWT_SECRET, GROQ_API_KEY…
 
-# 3. Schéma + données de démonstration (6 leçons, 5 défis, compte démo)
+# 3. Schéma + données de démonstration
 npm run db:push
-npm run db:seed
+npm run seed
 
 # 4. Développement
-npm run dev
-# → http://localhost:3000
+npm run dev            # http://localhost:3000
+
+# 5. Production
+npm run build && npm run start
 ```
 
-**Compte de démonstration** : `demo@faillelab.fr` / `Demo1234!`
+## Comptes et codes de démonstration
 
-> Sans `GROQ_API_KEY`, le tuteur bascule automatiquement sur un moteur IA local disponible, puis sur des réponses pédagogiques statiques : toute l'expérience reste utilisable.
-> Sans `GMAIL_*`, les e-mails (vérification, réinitialisation) sont simulés côté serveur et le lien est renvoyé dans la réponse API — pratique en local.
+- Compte applicatif : `demo@faillelab.fr` / `Demo1234!`
+- Certificat permanent : `FL-DEMO-2026` → `/certificat/FL-DEMO-2026`
+- Portfolio permanent : `/u/demo` (servi sans base de données)
 
-## Déploiement (Vercel + Neon)
+## Conventions de conception
 
-1. Créez une base sur [Neon](https://neon.tech), copiez la connection string dans `DATABASE_URL`.
-2. `npx prisma db push && npx prisma db seed`.
-3. Importez le repo sur Vercel, ajoutez les variables de `.env.example` (avec `NEXT_PUBLIC_APP_URL` = votre domaine).
-4. Déployez — aucune configuration supplémentaire.
+- **Palette stricte, zéro dégradé** : accent `#1769FF` (hover `#1254CC`), sombre
+  `#111827` (cartes `#1F2937`, bordures `#374151`), clair `#FFFFFF`/`#F9FAFB`,
+  sémantique rouge `#EF4444` / vert `#10B981` / orange `#F59E0B`.
+- **Thème clair/sombre** : bascule sans dépendance (`fournisseur-theme.tsx` +
+  `theme-toggle.tsx`), variante `dark:` déclarée par `@custom-variant`.
+- **Icônes** : uniquement `@tabler/icons-react`.
+- **Animations** : `CyberShaderArt` (canvas, aplats uniquement) respecte
+  `prefers-reduced-motion` et se met en pause quand l'onglet est masqué.
+- **Impression** : classe `.pas-a-imprimer` (masque la navigation) et
+  `.zone-impression` (certificat) via `@media print`.
 
-## Structure du projet
+## Scripts utiles
 
-```
-prisma/
-  schema.prisma          # User, Lesson, QuizQuestion, UserProgress,
-                         # Certificate, AuditHistory, ReviewChallenge
-  seed.ts                # 6 leçons + 5 défis + compte démo
-  data/                  # Contenu pédagogique typé (LeconSeed)
-src/
-  app/
-    (marketing)/         # Landing publique + mini-lab SQLi jouable
-    (auth)/              # Connexion, inscription, mot de passe oublié
-    dashboard/           # Stats XP/rang/streak, labs, auditeur, outils,
-                         # revue de code, certificats, paramètres
-    api/                 # auth/*, assistant (streaming), audit,
-                         # progression, revue-de-code, certificat
-    certificat/[code]/   # Page publique de vérification
-  components/            # Moteur de leçons, faux navigateur, tuteur IA…
-  lib/                   # prisma, session JWT (jose), auth bcrypt,
-                         # mail SMTP, client Groq + garde-fous
-  middleware.ts          # Protection des routes /dashboard/*
-```
+| Commande | Rôle |
+|---|---|
+| `npm run db:push` | Synchronise le schéma Prisma (via `scripts/db-push.mjs`) |
+| `npm run seed` | Insère les 6 leçons, quiz et défis de revue de code |
+| `npm run lint` | ESLint |
+| `node scripts/verifier-icones.mjs` | Vérifie que seules des icônes Tabler sont utilisées |
 
-## Éthique
+## Sécurité
 
-FailleLab est un outil **pédagogique**. Le tuteur IA refuse toute demande visant un système réel ; les simulations ne quittent jamais le laboratoire. Testez uniquement ce que vous possédez ou avez l'autorisation de tester.
-
-## Licence
-
-MIT
+- `.env` ne doit **jamais** être commité (utiliser `.env.example` comme modèle).
+- Champs `username` / `isPublicProfile` du modèle `User` : un portfolio public
+  n'est visible que si `isPublicProfile === true` (`/u/[username]`).
+- Signalement de vulnérabilité : `security@faillelab.fr` (règles sur
+  `/ethique-securite`).
