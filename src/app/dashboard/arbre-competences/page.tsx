@@ -2,6 +2,7 @@
 // s'affichent même si le seed n'a pas encore été exécuté sur la base (Neon).
 import { prisma } from "@/lib/prisma";
 import { obtenirSession, obtenirUtilisateur, rangPourXp } from "@/lib/auth";
+import { essayer } from "@/lib/db-securise";
 import { chargerCatalogue } from "@/lib/catalogue-cours";
 import ArbreCompetences, { type NoeudLecon } from "@/components/dashboard/arbre-competences";
 
@@ -22,14 +23,14 @@ export default async function PageArbreCompetences() {
   if (!session) return null;
 
   const [lecons, progres, utilisateur] = await Promise.all([
-    chargerCatalogue(),
+    essayer(() => chargerCatalogue(), [] as Awaited<ReturnType<typeof chargerCatalogue>>),
     prisma.userProgress
       .findMany({
         where: { userId: session.userId },
         select: { lessonId: true, completed: true, currentStep: true },
       })
       .catch(() => []),
-    obtenirUtilisateur(),
+    essayer(() => obtenirUtilisateur(), null),
   ]);
 
   const rang = rangPourXp(utilisateur?.xp ?? 0);

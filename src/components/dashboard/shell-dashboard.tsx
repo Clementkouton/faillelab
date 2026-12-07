@@ -28,22 +28,21 @@ import {
   IconFlame,
   IconSearch,
   IconShieldCheck,
-  IconRocket,
+  IconTargetArrow,
+  IconPackages,
   IconUsers,
-  IconBrain,
+  IconBug,
 } from "@tabler/icons-react";
 
 // ---------------------------------------------------------------------------
-// Navigation en 3 groupes (titres discrets en majuscules). Les fonctionnalités
-// à venir sont affichées désactivées avec une pastille « Bientôt » — aucun
-// lien mort vers une page inexistante.
+// Navigation en 3 groupes (titres discrets en majuscules). Les 15 entrées
+// sont actives et reliées à leur module réel.
 // ---------------------------------------------------------------------------
 
 interface EntreeNav {
   label: string;
-  href?: string;
+  href: string;
   icone: typeof IconFlask;
-  bientot?: boolean;
 }
 
 const GROUPES_NAV: { titre: string; entrees: EntreeNav[] }[] = [
@@ -53,8 +52,8 @@ const GROUPES_NAV: { titre: string; entrees: EntreeNav[] }[] = [
       { label: "Tableau de bord", href: "/dashboard", icone: IconLayoutDashboard },
       { label: "Académie (31 labs)", href: "/dashboard/labs", icone: IconFlask },
       { label: "Arbre de compétences", href: "/dashboard/arbre-competences", icone: IconBinaryTree },
-      { label: "Défi Quotidien (3 min)", icone: IconFlame, bientot: true },
-      { label: "Crise SOC Live", icone: IconShieldCheck, bientot: true },
+      { label: "Défi Quotidien (3 min)", href: "/dashboard/defi-quotidien", icone: IconFlame },
+      { label: "Crise SOC Live", href: "/dashboard/soc-live", icone: IconShieldCheck },
     ],
   },
   {
@@ -63,8 +62,8 @@ const GROUPES_NAV: { titre: string; entrees: EntreeNav[] }[] = [
       { label: "Auditeur de Code IA", href: "/dashboard/auditeur", icone: IconCodeAsterisk },
       { label: "Boîte à outils JWT/Hash", href: "/dashboard/outils", icone: IconLockAccess },
       { label: "Mode Revue de Code", href: "/dashboard/revue-de-code", icone: IconGauge },
-      { label: "Config Sécurisée (CSP)", icone: IconShieldCheck, bientot: true },
-      { label: "Analyseur Dépendances", icone: IconRocket, bientot: true },
+      { label: "Config Sécurisée (CSP)", href: "/dashboard/outils/config-securite", icone: IconTargetArrow },
+      { label: "Analyseur Dépendances", href: "/dashboard/outils/analyseur-dependances", icone: IconPackages },
     ],
   },
   {
@@ -72,9 +71,9 @@ const GROUPES_NAV: { titre: string; entrees: EntreeNav[] }[] = [
     entrees: [
       { label: "Mes Certificats", href: "/dashboard/certificats", icone: IconCertificate },
       { label: "Paramètres", href: "/dashboard/parametres", icone: IconSettings },
-      { label: "Classes & Promos", icone: IconUsers, bientot: true },
-      { label: "Défis Communauté", icone: IconTrophy, bientot: true },
-      { label: "Bug Bounty", icone: IconBrain, bientot: true },
+      { label: "Classes & Promos", href: "/dashboard/classes", icone: IconUsers },
+      { label: "Défis Communauté", href: "/dashboard/defis-communaute", icone: IconTrophy },
+      { label: "Bug Bounty", href: "/dashboard/bug-bounty", icone: IconBug },
     ],
   },
 ];
@@ -84,11 +83,18 @@ const LIBELLES_SEGMENT: Record<string, string> = {
   dashboard: "Tableau de bord",
   labs: "Académie",
   "arbre-competences": "Arbre de compétences",
+  "defi-quotidien": "Défi Quotidien",
+  "soc-live": "Crise SOC Live",
   auditeur: "Auditeur de Code IA",
-  outils: "Boîte à outils JWT/Hash",
+  outils: "Outils SecOps",
+  "config-securite": "Config Sécurisée",
+  "analyseur-dependances": "Analyseur Dépendances",
   "revue-de-code": "Mode Revue de Code",
   certificats: "Mes Certificats",
   parametres: "Paramètres",
+  classes: "Classes & Promos",
+  "defis-communaute": "Défis Communauté",
+  "bug-bounty": "Bug Bounty",
 };
 
 interface PropsUtilisateur {
@@ -123,6 +129,19 @@ function ContenuSidebar({
     router.refresh();
   };
 
+  // Route active : la correspondance la PLUS LONGUE gagne, pour que
+  // « /dashboard/outils » ne reste pas surlignée sur ses sous-pages
+  // (config-securite, analyseur-dependances).
+  const hrefActif = useMemo(() => {
+    const correspondantes = GROUPES_NAV.flatMap((g) => g.entrees)
+      .map((e) => e.href)
+      .filter((href) =>
+        href === "/dashboard" ? chemin === href : chemin === href || chemin.startsWith(href + "/"),
+      )
+      .sort((a, b) => b.length - a.length);
+    return correspondantes[0] ?? null;
+  }, [chemin]);
+
   return (
     <div className="flex h-full flex-col bg-[#111827] text-[#9CA3AF]">
       <div className={`flex items-center gap-2 px-4 h-16 border-b border-[#374151] ${replie ? "justify-center px-2" : ""}`}>
@@ -151,35 +170,8 @@ function ContenuSidebar({
             )}
             <div className="space-y-1">
               {groupe.entrees.map((entree) => {
-                const actif = entree.href
-                  ? entree.href === "/dashboard"
-                    ? chemin === entree.href
-                    : chemin.startsWith(entree.href)
-                  : false;
+                const actif = entree.href === hrefActif;
                 const Icone = entree.icone;
-
-                if (entree.bientot || !entree.href) {
-                  return (
-                    <span
-                      key={entree.label}
-                      title="Fonctionnalité à venir"
-                      aria-disabled="true"
-                      className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-[#6B7280] cursor-not-allowed ${
-                        replie ? "justify-center px-2" : ""
-                      }`}
-                    >
-                      <Icone size={19} stroke={1.8} className="shrink-0" />
-                      {!replie && (
-                        <>
-                          <span className="truncate">{entree.label}</span>
-                          <span className="ml-auto shrink-0 rounded-full bg-[#1F2937] border border-[#374151] px-1.5 py-px text-[9px] font-bold uppercase text-[#9CA3AF] whitespace-nowrap">
-                            Bientôt
-                          </span>
-                        </>
-                      )}
-                    </span>
-                  );
-                }
 
                 return (
                   <Link

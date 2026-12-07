@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { obtenirSession, obtenirUtilisateur, rangPourXp, RANGS } from "@/lib/auth";
+import { essayer } from "@/lib/db-securise";
 import {
   IconFlask,
   IconBolt,
@@ -22,31 +23,53 @@ export const metadata = { title: "Tableau de bord" };
 
 export default async function PageDashboard() {
   const session = await obtenirSession();
-  const utilisateur = await obtenirUtilisateur();
-  if (!session || !utilisateur) return null;
+  // Repli si la base est injoignable : profil dérivé de la session (preview,
+  // cold-start Neon) au lieu d'un 500.
+  const utilisateur = await essayer(() => obtenirUtilisateur(), null);
+  if (!session) return null;
 
   const [lecons, progres, certificats, activite] = await Promise.all([
-    prisma.lesson.findMany({
-      where: { isPublished: true },
-      orderBy: { order: "asc" },
-      select: { id: true, slug: true, title: true, category: true, difficulty: true, xpReward: true, estimatedMinutes: true },
-    }),
-    prisma.userProgress.findMany({ where: { userId: utilisateur.id } }),
-    prisma.certificate.findMany({
-      where: { userId: utilisateur.id },
-      orderBy: { issuedAt: "desc" },
-      select: { title: true, certificateCode: true, issuedAt: true },
-    }),
-    prisma.userProgress.findMany({
-      where: { userId: utilisateur.id },
-      orderBy: { updatedAt: "desc" },
-      take: 6,
-      include: { lesson: { select: { title: true, slug: true, category: true } } },
-    }),
+    essayer(
+      () =>
+        prisma.lesson.findMany({
+          where: { isPublished: true },
+          orderBy: { order: "asc" },
+          select: { id: true, slug: true, title: true, category: true, difficulty: true, xpReward: true, estimatedMinutes: true },
+        }),
+      [] as { id: string; slug: string; title: string; category: string; difficulty: string; xpReward: number; estimatedMinutes: number }[],
+    ),
+    essayer(
+      () => (utilisateur ? prisma.userProgress.findMany({ where: { userId: utilisateur.id } }) : Promise.resolve([] as Awaited<ReturnType<typeof prisma.userProgress.findMany>>)),
+      [] as Awaited<ReturnType<typeof prisma.userProgress.findMany>>,
+    ),
+    essayer(
+      () =>
+        utilisateur
+          ? prisma.certificate.findMany({
+              where: { userId: utilisateur.id },
+              orderBy: { issuedAt: "desc" },
+              select: { title: true, certificateCode: true, issuedAt: true },
+            })
+          : Promise.resolve([] as { title: string; certificateCode: string; issuedAt: Date }[]),
+      [] as { title: string; certificateCode: string; issuedAt: Date }[],
+    ),
+    essayer(
+      () =>
+        utilisateur
+          ? prisma.userProgress.findMany({
+              where: { userId: utilisateur.id },
+              orderBy: { updatedAt: "desc" },
+              take: 6,
+              include: { lesson: { select: { title: true, slug: true, category: true } } },
+            })
+          : Promise.resolve([] as { id: string; completed: boolean; currentStep: number; quizScore: number | null; updatedAt: Date; lesson: { title: string; slug: string; category: string } }[]),
+      [] as { id: string; completed: boolean; currentStep: number; quizScore: number | null; updatedAt: Date; lesson: { title: string; slug: string; category: string } }[],
+    ),
   ]);
 
   const completees = progres.filter((p) => p.completed);
-  const rang = rangPourXp(utilisateur.xp);
+  const xp = utilisateur?.xp ?? 0;
+  const rang = rangPourXp(xp);
 
   // Progression par catégorie OWASP
   const categories = Array.from(new Set(lecons.map((l) => l.category)));
@@ -76,7 +99,7 @@ export default async function PageDashboard() {
     {
       icone: IconBolt,
       label: "Points XP",
-      valeur: `${utilisateur.xp}`,
+      valeur: `${xp}`,
       detail: rang.suivant ? `${rang.suivant.reste} XP avant ${rang.suivant.nom}` : "Rang maximal atteint",
       couleur: "text-[#F59E0B]",
       fond: "bg-[#F59E0B]/10 border-[#F59E0B]/30",
@@ -84,15 +107,15 @@ export default async function PageDashboard() {
     {
       icone: IconFlame,
       label: "Série de jours actifs",
-      valeur: `${utilisateur.streak}`,
-      detail: utilisateur.streak > 1 ? "Continuez comme ça !" : "Terminez un lab pour lancer la série",
+      valeur: `${utilisateur?.streak ?? 0}`,
+      detail: (utilisateur?.streak ?? 0) > 1 ? "Continuez comme ça !" : "Terminez un lab pour lancer la série",
       couleur: "text-danger",
       fond: "bg-danger/10 border-danger/30",
     },
     {
       icone: IconTrophy,
       label: "Rang actuel",
-      valeur: utilisateur.rank,
+      valeur: utilisateur?.rank ?? rang.nom,
       detail: rang.suivant ? `Prochain : ${rang.suivant.nom}` : "Niveau maximum",
       couleur: "text-success",
       fond: "bg-success/10 border-success/30",
@@ -104,7 +127,7 @@ export default async function PageDashboard() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Bonjour, {utilisateur.name.split(" ")[0]} 👋
+            Bonjour, {(utilisateur?.name ?? session.name).split(" ")[0]} 👋
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Votre progression sur le parcours fondamental cybersécurité.
@@ -163,8 +186,8 @@ export default async function PageDashboard() {
           <h2 className="font-bold mb-4">Échelle des rangs</h2>
           <ol className="space-y-2.5">
             {RANGS.map((r, idx) => {
-              const atteint = utilisateur.xp >= r.xpRequis;
-              const actuel = r.nom === utilisateur.rank;
+              const atteint = (utilisateur?.xp ?? 0) >= r.xpRequis;
+              const actuel = r.nom === (utilisateur?.rank ?? rang.nom);
               return (
                 <li key={r.nom} className="flex items-center gap-3 text-sm">
                   <span
