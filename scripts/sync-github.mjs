@@ -14,7 +14,8 @@
 //
 // Comportement :
 //   - Ne SUPPRIME jamais de fichiers sur le distant (ajout/mise à jour seule).
-//   - Respecte les modes git (100644/100755) des fichiers suivis.
+//   - Synchronise aussi les modes git (100644/100755) : un changement de mode
+//     seul réutilise le blob distant existant sans le recréer.
 //   - Si la branche a bougé entre-temps (422), le HEAD est re-récupéré et
 //     l'opération est retentée une fois.
 
@@ -87,7 +88,7 @@ function suiviLocal() {
   return fichiers;
 }
 
-/** Arbre distant récursif {chemin: sha} (blobs uniquement). */
+/** Arbre distant récursif {chemin: {sha, mode}} (blobs uniquement). */
 async function arbreDistant() {
   const donnees = await apiGet(`/git/trees/${BRANCH}?recursive=1`);
   if (donnees.truncated) {
@@ -95,7 +96,9 @@ async function arbreDistant() {
   }
   const blobs = new Map();
   for (const entree of donnees.tree) {
-    if (entree.type === "blob") blobs.set(entree.path, entree.sha);
+    if (entree.type === "blob") {
+      blobs.set(entree.path, { sha: entree.sha, mode: entree.mode });
+    }
   }
   return blobs;
 }
@@ -107,7 +110,8 @@ async function synchroniser() {
 
   const a_pousser = [];
   for (const [chemin, { mode, sha }] of local) {
-    if (distant.get(chemin) !== sha) a_pousser.push({ chemin, mode, sha });
+    const d = distant.get(chemin);
+    if (!d || d.sha !== sha || d.mode !== mode) a_pousser.push({ chemin, mode, sha });
   }
   if (a_pousser.length === 0) {
     console.log("Déjà à jour : aucun fichier à pousser.");
@@ -124,9 +128,16 @@ async function synchroniser() {
       const ref = await apiGet(`/git/ref/heads/${BRANCH}`);
       const commitHead = await apiGet(`/git/commits/${ref.object.sha}`);
 
-      // 1) Créer les blobs (le contenu est relu à chaque tentative : frais).
+      // 1) Créer les blobs ; si le contenu est déjà sur le distant (changement
+      //    de mode seul), le blob existant est réutilisé tel quel.
       const entrees = [];
-      for (const { chemin, mode } of a_pousser) {
+      for (const { chemin, mode, sha } of a_pousser) {
+        const d = distant.get(chemin);
+        if (d && d.sha === sha) {
+          entrees.push({ path: chemin, mode, type: "blob", sha });
+          console.log(`  mode mis à jour : ${chemin} → ${mode}`);
+          continue;
+        }
         const contenu = readFileSync(join(process.cwd(), chemin));
         const blob = await apiPost("/git/blobs", {
           content: contenu.toString("base64"),
