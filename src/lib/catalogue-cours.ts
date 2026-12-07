@@ -179,7 +179,7 @@ export async function chargerLeconComplete(slug: string): Promise<LeconComplete 
     return {
       id: db.id,
       slug: db.slug,
-      title: db.slug,
+      title: db.title,
       category: db.category,
       difficulty: db.difficulty as Niveau,
       xpReward: db.xpReward,
