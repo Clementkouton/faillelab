@@ -1,40 +1,28 @@
 # Dépendances
-node_modules
-/.pnp
-.pnp.*
+node_modules/
+skills/
 
-# Next.js
-/.next/
-/out/
+# Artefacts de build
+.next/
+out/
+tsconfig.tsbuildinfo
 
-# Production
-/build
-
-# Divers
-.DS_Store
-*.pem
-
-# Journaux
-*.log
-dev.log
-server.log
-
-# Environnement (secrets)
+# Environnement et secrets
 .env
 .env*.local
 
-# Vercel
-.vercel
+# Données locales (base de données et scripts du sandbox)
+.pg/
+.pgdata/
+.zscripts/
+mini-services/
+db/
+dev.log
+pg.log
 
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
-
-# Base locale de démonstration (SQLite)
-/db
-/*.db
-
-# Divers environnement de développement
-local-*
-.claude
-.z-ai-config
+# Fichiers de travail locaux
+tool-results/
+download/
+upload/
+examples/
+*.zip
