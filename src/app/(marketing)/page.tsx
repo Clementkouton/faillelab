@@ -140,63 +140,70 @@ export default async function PageMarketing() {
   return (
     <div>
       {/* ---------------- HERO ---------------- */}
-      <section className="relative border-b border-border overflow-hidden">
-        {/* Décor géométrique CyberShaderArt — 3 couleurs plates, sans dégradé */}
-        <CyberShaderArt variante="hero" className="hidden lg:block absolute left-0 top-14 h-[430px] w-48" />
-        <CyberShaderArt variante="hero" className="hidden lg:block absolute right-0 top-14 h-[430px] w-48" />
+      {/* Conteneur compact : aucun min-h ni padding géant — le titre s'affiche
+          immédiatement sous la barre de navigation. */}
+      <section className="relative overflow-hidden pt-12 pb-16 md:pt-16 md:pb-24 border-b border-border">
+        {/* Décor géométrique CyberShaderArt en arrière-plan absolu (z-0),
+            symétrique de part et d'autre du texte (z-10 au-dessus). */}
+        <CyberShaderArt
+          variante="hero"
+          className="pointer-events-none absolute inset-y-0 z-0 hidden lg:block left-0 top-8 w-56 opacity-90"
+        />
+        <CyberShaderArt
+          variante="hero"
+          className="pointer-events-none absolute inset-y-0 z-0 hidden lg:block right-0 top-8 w-56 opacity-90 scale-x-[-1]"
+        />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
-          <div className="max-w-3xl mx-auto text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 text-primary text-xs font-semibold px-3.5 py-1.5">
-              <IconSparkles size={14} stroke={1.8} />
-              Plateforme éducative 100 % francophone — tuteur IA Groq en temps réel
-            </span>
-            <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-              Comprenez les failles.{" "}
-              <span className="text-primary">Blindez votre code.</span>
-            </h1>
-            <p className="mt-5 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              Apprenez la cybersécurité web comme un professionnel : attaquez des faux sites,
-              analysez la faille sous le capot, corrigez le code dans votre langage — avec un
-              tuteur IA qui vous guide à chaque étape.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/inscription"
-                className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-3.5 rounded-md text-base transition-colors"
-              >
-                <IconRocket size={19} stroke={1.8} />
-                Commencer gratuitement
-              </Link>
-              <Link
-                href="/catalogue"
-                className="inline-flex items-center gap-2 border border-border font-semibold px-6 py-3.5 rounded-md text-base hover:bg-surface transition-colors"
-              >
-                <IconFlask size={19} stroke={1.8} className="text-primary" />
-                Explorer le catalogue
-              </Link>
-            </div>
-            <p className="mt-4 text-xs text-muted-foreground">
-              Sans carte bancaire — le premier lab se joue sans même créer de compte.
-            </p>
+        <div className="relative z-10 mx-auto max-w-5xl px-4 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 text-primary text-xs font-semibold px-3.5 py-1.5">
+            <IconSparkles size={14} stroke={1.8} />
+            Plateforme éducative 100 % francophone — tuteur IA Groq en temps réel
+          </span>
+          <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
+            Comprenez les failles.{" "}
+            <span className="text-primary">Blindez votre code.</span>
+          </h1>
+          <p className="mt-5 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+            Apprenez la cybersécurité web comme un professionnel : attaquez des faux sites,
+            analysez la faille sous le capot, corrigez le code dans votre langage — avec un
+            tuteur IA qui vous guide à chaque étape.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/inscription"
+              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-3.5 rounded-md text-base transition-colors"
+            >
+              <IconRocket size={19} stroke={1.8} />
+              Commencer gratuitement
+            </Link>
+            <Link
+              href="/catalogue"
+              className="inline-flex items-center gap-2 border border-border font-semibold px-6 py-3.5 rounded-md text-base hover:bg-surface transition-colors"
+            >
+              <IconFlask size={19} stroke={1.8} className="text-primary" />
+              Explorer le catalogue
+            </Link>
+          </div>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Sans carte bancaire — le premier lab se joue sans même créer de compte.
+          </p>
 
-            {/* Bandeau standards */}
-            <div className="mt-9 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-5 py-3">
-              {STANDARDS.map((standard) => (
-                <span key={standard} className="inline-flex items-center gap-3 text-xs font-semibold text-muted-foreground">
-                  <IconCheck size={13} stroke={2} className="text-success" aria-hidden="true" />
-                  {standard}
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary border-l border-border pl-3">
-                <IconBrain size={14} stroke={1.8} />
-                Propulsé par Groq IA
+          {/* Bandeau standards */}
+          <div className="mt-9 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-5 py-3">
+            {STANDARDS.map((standard) => (
+              <span key={standard} className="inline-flex items-center gap-3 text-xs font-semibold text-muted-foreground">
+                <IconCheck size={13} stroke={2} className="text-success" aria-hidden="true" />
+                {standard}
               </span>
-            </div>
+            ))}
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary border-l border-border pl-3">
+              <IconBrain size={14} stroke={1.8} />
+              Propulsé par Groq IA
+            </span>
           </div>
 
           {/* Mini-lab jouable */}
-          <div id="simulateur" className="mt-12 max-w-5xl mx-auto scroll-mt-24">
+          <div id="simulateur" className="mt-12 scroll-mt-24">
             <div className="flex items-center justify-center gap-2 mb-5">
               <span className="h-px w-10 bg-primary" aria-hidden="true" />
               <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground">
@@ -221,7 +228,8 @@ export default async function PageMarketing() {
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {CYCLE.map(({ icone: Icone, titre, description, couleur }) => (
               <div key={titre} className="rounded-lg border border-border bg-background overflow-hidden hover:border-primary/50 transition-colors">
-                <CyberShaderArt variante="carte" className="h-12 w-full border-b border-border" />
+                {/* Bandeau décoratif compact (hauteur fixe, dans le flux) : ne génère aucun blanc inutile. */}
+                <CyberShaderArt variante="carte" className="relative h-12 w-full border-b border-border" />
                 <div className="p-6">
                   <Icone size={28} stroke={1.6} className={`${couleur} mb-4`} />
                   <h3 className="font-bold mb-2">{titre}</h3>
@@ -382,9 +390,9 @@ export default async function PageMarketing() {
       <section>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <div className="relative overflow-hidden rounded-xl border-2 border-primary bg-[#111827] px-6 py-12 sm:px-12 text-center">
-            {/* Décor géométrique en arrière-plan du panneau */}
+            {/* Décor géométrique en arrière-plan absolu du panneau (parent déjà relative overflow-hidden) */}
             <CyberShaderArt variante="cta" className="absolute inset-0" />
-            <div className="relative">
+            <div className="relative z-10">
               <IconUserShield size={40} stroke={1.4} className="text-[#1769FF] mx-auto mb-5" />
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
                 Prêt à passer du côté <span className="text-[#1769FF]">Blinde</span> du code ?

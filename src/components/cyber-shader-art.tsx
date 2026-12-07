@@ -11,9 +11,15 @@
 //   • rendu déterministe (graine fixe) : aucune différence serveur/client.
 
 import { useEffect, useId, useRef } from "react";
+import { cn } from "@/lib/utils";
 
 type Variante = "hero" | "carte" | "cta";
 
+// CONTRAT DE POSITIONNEMENT : la classe de base contient `relative` uniquement
+// comme valeur par défaut (usage « dans le flux », ex. bandeau de carte).
+// `cn()` (tailwind-merge) supprime `relative` dès que l'appelant passe
+// `absolute` : le décor devient alors un arrière-plan positionné par rapport
+// au premier parent `relative`, sans jamais créer d'espace dans le flux.
 const BLEU = "#1769FF";
 const ENCRE = "#111827";
 const BLANC = "#FFFFFF";
@@ -215,7 +221,7 @@ export default function CyberShaderArt({
     <div
       aria-hidden="true"
       data-cyber-art={idUnique}
-      className={`pointer-events-none relative overflow-hidden ${className}`}
+      className={cn("pointer-events-none relative overflow-hidden", className)}
     >
       <canvas ref={refCanvas} className="absolute inset-0 h-full w-full" />
     </div>
