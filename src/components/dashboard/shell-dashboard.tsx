@@ -1,10 +1,12 @@
 "use client";
 
-// Shell du dashboard : sidebar rétractable + sélecteur de thème + profil utilisateur.
+// Shell du dashboard : sidebar rétractable en 3 groupes + topbar contextuelle
+// (fil d'Ariane, recherche rapide Ctrl+K, série de jours actifs, XP)
+// + sélecteur de thème + profil utilisateur.
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import LogoMarque from "@/components/logo";
 import {
@@ -23,18 +25,71 @@ import {
   IconX,
   IconTrophy,
   IconBolt,
+  IconFlame,
+  IconSearch,
+  IconShieldCheck,
+  IconRocket,
+  IconUsers,
+  IconBrain,
 } from "@tabler/icons-react";
 
-const NAVIGATION = [
-  { href: "/dashboard", label: "Tableau de bord", icone: IconLayoutDashboard },
-  { href: "/dashboard/labs", label: "Académie (31 labs)", icone: IconFlask },
-  { href: "/dashboard/arbre-competences", label: "Arbre de compétences", icone: IconBinaryTree },
-  { href: "/dashboard/auditeur", label: "Auditeur de Code IA", icone: IconCodeAsterisk },
-  { href: "/dashboard/outils", label: "Boîte à outils JWT/Hash", icone: IconLockAccess },
-  { href: "/dashboard/revue-de-code", label: "Mode Revue de Code", icone: IconGauge },
-  { href: "/dashboard/certificats", label: "Mes Certificats", icone: IconCertificate },
-  { href: "/dashboard/parametres", label: "Paramètres", icone: IconSettings },
+// ---------------------------------------------------------------------------
+// Navigation en 3 groupes (titres discrets en majuscules). Les fonctionnalités
+// à venir sont affichées désactivées avec une pastille « Bientôt » — aucun
+// lien mort vers une page inexistante.
+// ---------------------------------------------------------------------------
+
+interface EntreeNav {
+  label: string;
+  href?: string;
+  icone: typeof IconFlask;
+  bientot?: boolean;
+}
+
+const GROUPES_NAV: { titre: string; entrees: EntreeNav[] }[] = [
+  {
+    titre: "Apprentissage",
+    entrees: [
+      { label: "Tableau de bord", href: "/dashboard", icone: IconLayoutDashboard },
+      { label: "Académie (31 labs)", href: "/dashboard/labs", icone: IconFlask },
+      { label: "Arbre de compétences", href: "/dashboard/arbre-competences", icone: IconBinaryTree },
+      { label: "Défi Quotidien (3 min)", icone: IconFlame, bientot: true },
+      { label: "Crise SOC Live", icone: IconShieldCheck, bientot: true },
+    ],
+  },
+  {
+    titre: "Outils AppSec & IA",
+    entrees: [
+      { label: "Auditeur de Code IA", href: "/dashboard/auditeur", icone: IconCodeAsterisk },
+      { label: "Boîte à outils JWT/Hash", href: "/dashboard/outils", icone: IconLockAccess },
+      { label: "Mode Revue de Code", href: "/dashboard/revue-de-code", icone: IconGauge },
+      { label: "Config Sécurisée (CSP)", icone: IconShieldCheck, bientot: true },
+      { label: "Analyseur Dépendances", icone: IconRocket, bientot: true },
+    ],
+  },
+  {
+    titre: "Communauté & B2B",
+    entrees: [
+      { label: "Mes Certificats", href: "/dashboard/certificats", icone: IconCertificate },
+      { label: "Paramètres", href: "/dashboard/parametres", icone: IconSettings },
+      { label: "Classes & Promos", icone: IconUsers, bientot: true },
+      { label: "Défis Communauté", icone: IconTrophy, bientot: true },
+      { label: "Bug Bounty", icone: IconBrain, bientot: true },
+    ],
+  },
 ];
+
+/** Libellés du fil d'Ariane pour chaque segment connu. */
+const LIBELLES_SEGMENT: Record<string, string> = {
+  dashboard: "Tableau de bord",
+  labs: "Académie",
+  "arbre-competences": "Arbre de compétences",
+  auditeur: "Auditeur de Code IA",
+  outils: "Boîte à outils JWT/Hash",
+  "revue-de-code": "Mode Revue de Code",
+  certificats: "Mes Certificats",
+  parametres: "Paramètres",
+};
 
 interface PropsUtilisateur {
   nom: string;
@@ -45,6 +100,10 @@ interface PropsUtilisateur {
   progresPourcent: number;
   rangSuivant: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Sidebar
+// ---------------------------------------------------------------------------
 
 function ContenuSidebar({
   utilisateur,
@@ -82,27 +141,67 @@ function ContenuSidebar({
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-1" aria-label="Navigation du dashboard">
-        {NAVIGATION.map(({ href, label, icone: Icone }) => {
-          const actif = href === "/dashboard" ? chemin === href : chemin.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={surFermerMobile}
-              aria-current={actif ? "page" : undefined}
-              title={replie ? label : undefined}
-              className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-                actif
-                  ? "bg-[#1769FF] text-white"
-                  : "hover:bg-[#1F2937] hover:text-white"
-              } ${replie ? "justify-center px-2" : ""}`}
-            >
-              <Icone size={19} stroke={1.8} className="shrink-0" />
-              {!replie && <span>{label}</span>}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-4" aria-label="Navigation du dashboard">
+        {GROUPES_NAV.map((groupe) => (
+          <div key={groupe.titre}>
+            {!replie && (
+              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#6B7280]">
+                {groupe.titre}
+              </p>
+            )}
+            <div className="space-y-1">
+              {groupe.entrees.map((entree) => {
+                const actif = entree.href
+                  ? entree.href === "/dashboard"
+                    ? chemin === entree.href
+                    : chemin.startsWith(entree.href)
+                  : false;
+                const Icone = entree.icone;
+
+                if (entree.bientot || !entree.href) {
+                  return (
+                    <span
+                      key={entree.label}
+                      title="Fonctionnalité à venir"
+                      aria-disabled="true"
+                      className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-[#6B7280] cursor-not-allowed ${
+                        replie ? "justify-center px-2" : ""
+                      }`}
+                    >
+                      <Icone size={19} stroke={1.8} className="shrink-0" />
+                      {!replie && (
+                        <>
+                          <span className="truncate">{entree.label}</span>
+                          <span className="ml-auto shrink-0 rounded-full bg-[#1F2937] border border-[#374151] px-1.5 py-px text-[9px] font-bold uppercase text-[#9CA3AF] whitespace-nowrap">
+                            Bientôt
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={entree.href}
+                    href={entree.href}
+                    onClick={surFermerMobile}
+                    aria-current={actif ? "page" : undefined}
+                    title={replie ? entree.label : undefined}
+                    className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                      actif
+                        ? "bg-[#1769FF] text-white"
+                        : "hover:bg-[#1F2937] hover:text-white"
+                    } ${replie ? "justify-center px-2" : ""}`}
+                  >
+                    <Icone size={19} stroke={1.8} className="shrink-0" />
+                    {!replie && <span>{entree.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       <div className={`px-2 pb-2 space-y-2 ${replie ? "flex flex-col items-center" : ""}`}>
@@ -161,6 +260,113 @@ function ContenuSidebar({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Topbar : fil d'Ariane + recherche rapide Ctrl+K + série + XP
+// ---------------------------------------------------------------------------
+
+function Topbar({ utilisateur }: { utilisateur: PropsUtilisateur }) {
+  const chemin = usePathname();
+  const router = useRouter();
+  const [recherche, setRecherche] = useState("");
+  const champRef = useRef<HTMLInputElement>(null);
+
+  // Raccourci Ctrl+K (ou ⌘K) pour focus la recherche.
+  useEffect(() => {
+    const surTouche = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        champRef.current?.focus();
+      }
+      if (e.key === "Escape" && document.activeElement === champRef.current) {
+        champRef.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, []);
+
+  // Fil d'Ariane : Accueil / Académie / [slug]
+  const fil = useMemo(() => {
+    const segments = chemin.split("/").filter(Boolean);
+    return segments.map((seg, i) => ({
+      libelle: LIBELLES_SEGMENT[seg] ?? "Lab",
+      href: "/" + segments.slice(0, i + 1).join("/"),
+      dernier: i === segments.length - 1,
+    }));
+  }, [chemin]);
+
+  const chercher = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = recherche.trim();
+    router.push(q ? `/dashboard/labs?q=${encodeURIComponent(q)}` : "/dashboard/labs");
+  };
+
+  return (
+    <div className="h-14 border-b border-border bg-surface/80 backdrop-blur sticky top-0 z-30 hidden lg:flex items-center gap-4 px-4 sm:px-6 lg:px-8">
+      {/* Fil d'Ariane */}
+      <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-xs min-w-0">
+        {fil.map((maillon) => (
+          <span key={maillon.href} className="flex items-center gap-1.5 min-w-0">
+            {maillon.dernier ? (
+              <span className="font-bold text-foreground truncate" aria-current="page">
+                {maillon.libelle}
+              </span>
+            ) : (
+              <>
+                <Link href={maillon.href} className="text-muted-foreground hover:text-foreground transition-colors">
+                  {maillon.libelle}
+                </Link>
+                <span className="text-muted-foreground/50" aria-hidden="true">/</span>
+              </>
+            )}
+          </span>
+        ))}
+      </nav>
+
+      {/* Recherche rapide Ctrl+K */}
+      <form onSubmit={chercher} className="ml-auto" role="search">
+        <label className="relative flex items-center">
+          <IconSearch size={14} stroke={1.8} className="absolute left-2.5 text-muted-foreground pointer-events-none" />
+          <input
+            ref={champRef}
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder="Recherche rapide…"
+            aria-label="Recherche rapide (Ctrl+K)"
+            className="w-52 xl:w-64 rounded-md border border-border bg-background py-1.5 pl-8 pr-14 text-xs outline-none focus:border-primary transition-colors placeholder:text-muted-foreground"
+          />
+          <kbd className="pointer-events-none absolute right-2 hidden xl:inline-flex items-center gap-0.5 rounded border border-border bg-surface px-1 py-0.5 text-[9px] font-bold text-muted-foreground">
+            Ctrl K
+          </kbd>
+        </label>
+      </form>
+
+      {/* Série de jours actifs */}
+      <span
+        className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-2.5 py-1 text-xs font-bold text-[#F59E0B] whitespace-nowrap"
+        title="Série de jours actifs consécutifs"
+      >
+        <IconFlame size={13} stroke={1.8} />
+        {utilisateur.streak}
+      </span>
+
+      {/* XP de l'utilisateur */}
+      <span
+        className="inline-flex items-center gap-1 rounded-full border border-[#1769FF]/50 bg-[#1769FF]/10 px-2.5 py-1 text-xs font-bold text-[#1769FF] whitespace-nowrap"
+        title="Expérience accumulée"
+      >
+        <IconBolt size={13} stroke={1.8} />
+        {utilisateur.xp} XP
+      </span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shell
+// ---------------------------------------------------------------------------
+
 export default function ShellDashboard({
   utilisateur,
   children,
@@ -205,9 +411,15 @@ export default function ShellDashboard({
           <IconMenu2 size={22} stroke={1.8} />
         </button>
         <LogoMarque surSombre avecTexte taille={28} />
-        <span className="text-[#93C5FD] text-xs font-bold flex items-center gap-1">
-          <IconBolt size={14} stroke={1.8} />
-          {utilisateur.xp} XP
+        <span className="flex items-center gap-2">
+          <span className="text-[#F59E0B] text-xs font-bold flex items-center gap-1">
+            <IconFlame size={14} stroke={1.8} />
+            {utilisateur.streak}
+          </span>
+          <span className="text-[#93C5FD] text-xs font-bold flex items-center gap-1">
+            <IconBolt size={14} stroke={1.8} />
+            {utilisateur.xp} XP
+          </span>
         </span>
       </div>
       <div className="lg:hidden h-16" aria-hidden="true" />
@@ -227,8 +439,9 @@ export default function ShellDashboard({
         </div>
       )}
 
-      {/* Contenu principal */}
+      {/* Contenu principal + topbar contextuelle */}
       <div className="flex-1 min-w-0 flex flex-col">
+        <Topbar utilisateur={utilisateur} />
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">{children}</main>
         <footer className="px-6 py-4 border-t border-border text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
           <span>FailleLab — Comprenez les failles. Blindez votre code.</span>
