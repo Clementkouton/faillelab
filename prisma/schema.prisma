@@ -1,7 +1,7 @@
 // FailleLab — Schéma Prisma (PostgreSQL / Neon)
 // Déploiement : npx prisma db push && npx prisma db seed
 
-generator client {
+enerator client {
   provider = "prisma-client-js"
 }
 
@@ -29,12 +29,14 @@ model User {
   passwordHash     String
   emailVerified    DateTime?
   verificationToken String?  @unique
-  resetToken       String?   @unique
+  resetToken       String?  @unique
   resetTokenExpires DateTime?
   xp               Int       @default(0)
   rank             String    @default("Script Kiddie")
   streak           Int       @default(0)
   lastActiveAt     DateTime?
+  lastDailyChallengeAt DateTime?
+  hallOfFame       Boolean   @default(false)
   preferredLang    String    @default("javascript")
   isPublicProfile  Boolean   @default(false)
   role             Role      @default(USER)
@@ -44,6 +46,11 @@ model User {
   progress       UserProgress[]
   certificates   Certificate[]
   auditHistories AuditHistory[]
+  socVictories      SocVictory[]
+  classroomsTaught  Classroom[]        @relation("ClassroomTeacher")
+  classroomMembers  ClassroomMember[]
+  customChallenges  CustomChallenge[]
+  bugReports        BugReport[]
 }
 
 model Lesson {
@@ -133,4 +140,107 @@ model ReviewChallenge {
   xpReward      Int        @default(50)
   order         Int        @default(0)
   createdAt     DateTime   @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Modules « Bientôt » devenus fonctionnels :
+// SOC Live, Classes & Promotions, Défis Communauté, Bug Bounty.
+// ---------------------------------------------------------------------------
+
+/// Victoire d'un scénario de crise SOC (une récompense unique par scénario).
+model SocVictory {
+  id         String   @id @default(cuid())
+  userId     String
+  scenarioId String
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scenarioId])
+  @@index([userId])
+}
+
+/// Classe / promotion gérée par un enseignant (offres B2B).
+model Classroom {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  inviteCode  String   @unique
+  teacherId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher User             @relation("ClassroomTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  lessons ClassroomLesson[]
+  members ClassroomMember[]
+
+  @@index([teacherId])
+}
+
+/// Labs obligatoires assignés à une classe (référencés par le slug du cours).
+model ClassroomLesson {
+  id          String @id @default(cuid())
+  classroomId String
+  lessonSlug  String
+  order       Int    @default(0)
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@unique([classroomId, lessonSlug])
+  @@index([classroomId])
+}
+
+/// Apprenant rattaché à une classe via le code d'invitation.
+model ClassroomMember {
+  id          String   @id @default(cuid())
+  classroomId String
+  userId      String
+  joinedAt    DateTime @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([classroomId, userId])
+  @@index([classroomId])
+  @@index([userId])
+}
+
+/// Mini-défi de revue de code créé par un membre de la communauté.
+model CustomChallenge {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  authorId       String
+  language       String
+  code           String
+  vulnerableLine Int
+  hint           String
+  explanation    String
+  playsCount     Int      @default(0)
+  solvedCount    Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId])
+  @@index([language])
+}
+
+/// Signalement du programme Bug Bounty interne (divulgation responsable).
+model BugReport {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  category    String
+  severity    String
+  description String
+  steps       String
+  status      String   @default("EN_ATTENTE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

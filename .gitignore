@@ -1,28 +1,30 @@
 # Dépendances
 node_modules/
-skills/
 
-# Artefacts de build
+# Environnement — JAMAIS commité (Neon, JWT, Groq, Gmail SMTP)
+.env
+.env.*
+!.env.example
+
+# Build Next.js
 .next/
 out/
-tsconfig.tsbuildinfo
+next-env.d.ts
+*.tsbuildinfo
 
-# Environnement et secrets
-.env
-.env*.local
-
-# Données locales (base de données et scripts du sandbox)
-.pg/
-.pgdata/
-.zscripts/
-mini-services/
-db/
+# Logs
 dev.log
-pg.log
+server.log
+*.log
 
-# Fichiers de travail locaux
-tool-results/
-download/
-upload/
-examples/
-*.zip
+# Divers
+.DS_Store
+Thumbs.db
+.vercel
+scripts/push-contenu-courses.mjs
+db/custom.db
+
+# Contenu interne du sandbox — JAMAIS publié sur GitHub
+/skills/
+/upload/
+/Caddyfile
