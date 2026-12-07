@@ -80,7 +80,8 @@ function suiviLocal() {
   for (const ligne of brut.split("\n")) {
     if (!ligne.trim()) continue;
     const [meta, chemin] = ligne.split("\t");
-    const [mode, , sha] = meta.trim().split(/\s+/);
+    // Format : <mode> <sha> <stage>\t<chemin> — le SHA est le 2e champ.
+    const [mode, sha] = meta.trim().split(/\s+/);
     fichiers.set(chemin, { mode, sha });
   }
   return fichiers;
