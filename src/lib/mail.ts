@@ -109,3 +109,57 @@ export async function envoyerNotificationCertificat(
 export function smtpEstConfigure(): boolean {
   return smtpConfigure();
 }
+
+// ---------------------------------------------------------------------------
+// Programme Bug Bounty interne : accusé de réception au chasseur + notification
+// à l'équipe (GMAIL_USER). Sans SMTP configuré, les e-mails sont journalisés.
+// ---------------------------------------------------------------------------
+
+export async function envoyerAccuseSignalement(
+  destinataire: string,
+  nom: string,
+  reference: string,
+  titre: string,
+  severite: string
+) {
+  return envoyer(
+    destinataire,
+    `FailleLab — Signalement reçu : ${reference}`,
+    `<h2 style="color:#111827;margin-top:0">Merci ${nom} !</h2>
+     <p>Votre signalement a bien été enregistré dans le programme Bug Bounty interne.</p>
+     <table style="border-collapse:collapse;font-size:14px">
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Référence</td><td style="font-weight:bold">${reference}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Titre</td><td>${titre}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Sévérité estimée</td><td>${severite}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Statut</td><td style="color:#F59E0B;font-weight:bold">En attente d'analyse</td></tr>
+     </table>
+     <p style="color:#6B7280;font-size:13px">Notre équipe analyse votre rapport : si votre découverte est validée, vous recevrez <strong>+500 XP</strong> et votre entrée dans le Hall of Fame « Chasseur Éthique ».</p>`
+  );
+}
+
+export async function envoyerNotificationSignalement(
+  reference: string,
+  titre: string,
+  categorie: string,
+  severite: string,
+  auteur: string,
+  emailAuteur: string
+) {
+  const destinataire = process.env.GMAIL_USER;
+  if (!destinataire || !smtpConfigure()) {
+    console.log(`[mail] Notification bug bounty simulée : ${reference} — ${titre} (${severite}) par ${auteur}`);
+    return { envoye: false };
+  }
+  return envoyer(
+    destinataire,
+    `[Bug Bounty ${severite}] ${reference} — ${titre}`,
+    `<h2 style="color:#111827;margin-top:0">Nouveau signalement ${reference}</h2>
+     <table style="border-collapse:collapse;font-size:14px">
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Titre</td><td><strong>${titre}</strong></td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Catégorie</td><td>${categorie}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Sévérité</td><td style="font-weight:bold;color:#EF4444">${severite}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Auteur</td><td>${auteur} (${emailAuteur})</td></tr>
+     </table>
+     <p style="color:#6B7280;font-size:13px">Ouvrez le dashboard FailleLab → Bug Bounty pour qualifier le rapport.</p>`
+  );
+}
