@@ -226,7 +226,7 @@ export function commandeCorrection(rapport: RapportDependances, format: "npm" | 
   const aCorriger = rapport.paquets.filter((p) => p.severite !== "sure" && p.versionRecommandee);
   if (aCorriger.length === 0) return "# Rien à corriger — toutes les versions sont à jour.";
   if (format === "composer") {
-    return "composer require \\n" + aCorriger.map((p) => `  "${p.nom}:${p.versionRecommandee?.replace(/^>= /, "")}"`).join(" \\n");
+    return "composer require \\\n" + aCorriger.map((p) => `  "${p.nom}:${p.versionRecommandee?.replace(/^>= /, "")}"`).join(" \\\n");
   }
-  return "npm install \\n" + aCorriger.map((p) => `  ${p.nom}@${p.versionRecommandee?.replace(/^>= /, "")}`).join(" \\n");
+  return "npm install \\\n" + aCorriger.map((p) => `  ${p.nom}@${p.versionRecommandee?.replace(/^>= /, "")}`).join(" \\\n");
 }
