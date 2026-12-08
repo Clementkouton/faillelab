@@ -1,7 +1,7 @@
 // FailleLab — Schéma Prisma (PostgreSQL / Neon)
 // Déploiement : npx prisma db push && npx prisma db seed
 
-enerator client {
+generator client {
   provider = "prisma-client-js"
 }
 
@@ -29,7 +29,7 @@ model User {
   passwordHash     String
   emailVerified    DateTime?
   verificationToken String?  @unique
-  resetToken       String?  @unique
+  resetToken       String?   @unique
   resetTokenExpires DateTime?
   xp               Int       @default(0)
   rank             String    @default("Script Kiddie")
