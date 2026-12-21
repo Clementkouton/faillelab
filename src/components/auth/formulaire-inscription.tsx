@@ -1,0 +1,217 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { IconLock, IconMail, IconUser, IconAlertCircle, IconEye, IconEyeOff, IconCircleCheck, IconMailForward } from "@tabler/icons-react";
+
+interface Force {
+  niveau: number; // 0 à 5
+  libelle: string;
+  couleur: string;
+}
+
+function evaluerForce(motDePasse: string): Force {
+  let score = 0;
+  if (motDePasse.length >= 8) score += 1;
+  if (motDePasse.length >= 12) score += 1;
+  if (/[A-Z]/.test(motDePasse) && /[a-z]/.test(motDePasse)) score += 1;
+  if (/[0-9]/.test(motDePasse)) score += 1;
+  if (/[^A-Za-z0-9]/.test(motDePasse)) score += 1;
+  const niveaux: Omit<Force, "niveau">[] = [
+    { libelle: "Très faible", couleur: "bg-danger" },
+    { libelle: "Faible", couleur: "bg-danger" },
+    { libelle: "Moyen", couleur: "bg-[#F59E0B]" },
+    { libelle: "Bon", couleur: "bg-[#F59E0B]" },
+    { libelle: "Fort", couleur: "bg-success" },
+    { libelle: "Excellent", couleur: "bg-success" },
+  ];
+  return { niveau: score, ...niveaux[score] };
+}
+
+export default function FormulaireInscription() {
+  const router = useRouter();
+  const [nom, setNom] = useState("");
+  const [email, setEmail] = useState("");
+  const [motDePasse, setMotDePasse] = useState("");
+  const [afficher, setAfficher] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [charge, setCharge] = useState(false);
+  const [succes, setSucces] = useState<{ message: string; lienDemo?: string } | null>(null);
+
+  const force = useMemo(() => evaluerForce(motDePasse), [motDePasse]);
+
+  const soumettre = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErreur(null);
+    setCharge(true);
+    try {
+      const reponse = await fetch("/api/auth/inscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nom, email, motDePasse }),
+      });
+      const donnees = await reponse.json();
+      if (!reponse.ok) {
+        setErreur(donnees.message ?? "Inscription impossible.");
+        return;
+      }
+      if (donnees.verificationRequise) {
+        setSucces({
+          message: donnees.message,
+          lienDemo: donnees.lienDemo,
+        });
+      } else {
+        router.push("/dashboard");
+        router.refresh();
+      }
+    } catch {
+      setErreur("Erreur réseau — réessayez.");
+    } finally {
+      setCharge(false);
+    }
+  };
+
+  if (succes) {
+    return (
+      <div className="rounded-lg border border-success/50 bg-success/10 p-6 text-center">
+        <IconMailForward size={36} stroke={1.6} className="text-success mx-auto mb-3" />
+        <h1 className="text-xl font-extrabold">Un e-mail de confirmation vous attend</h1>
+        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{succes.message}</p>
+        {succes.lienDemo && (
+          <p className="mt-4 text-xs break-all">
+            Mode prévisualisation (SMTP non configuré) —{" "}
+            <a href={succes.lienDemo} className="text-primary font-semibold underline">
+              confirmer mon e-mail maintenant
+            </a>
+          </p>
+        )}
+        <Link href="/connexion" className="mt-5 inline-block text-sm font-semibold text-primary hover:underline">
+          Retour à la connexion
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-extrabold tracking-tight">Créer votre compte</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Gratuit. Vos XP, votre rang et vos certificats vous attendent.
+      </p>
+
+      <form onSubmit={soumettre} className="mt-8 space-y-4" noValidate>
+        <div>
+          <label htmlFor="inscription-nom" className="block text-sm font-medium mb-1.5">
+            Nom complet / Pseudo
+          </label>
+          <div className="relative">
+            <IconUser size={17} stroke={1.8} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id="inscription-nom"
+              type="text"
+              required
+              autoComplete="name"
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              placeholder="Ex. : Camille Durand"
+              className="w-full border border-input rounded-md pl-10 pr-3 py-2.5 text-sm bg-background focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="inscription-email" className="block text-sm font-medium mb-1.5">
+            Adresse e-mail
+          </label>
+          <div className="relative">
+            <IconMail size={17} stroke={1.8} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id="inscription-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="vous@exemple.fr"
+              className="w-full border border-input rounded-md pl-10 pr-3 py-2.5 text-sm bg-background focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="inscription-mdp" className="block text-sm font-medium mb-1.5">
+            Mot de passe
+          </label>
+          <div className="relative">
+            <IconLock size={17} stroke={1.8} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id="inscription-mdp"
+              type={afficher ? "text" : "password"}
+              required
+              autoComplete="new-password"
+              value={motDePasse}
+              onChange={(e) => setMotDePasse(e.target.value)}
+              placeholder="8 caractères min., majuscule, minuscule, chiffre"
+              className="w-full border border-input rounded-md pl-10 pr-10 py-2.5 text-sm bg-background focus:outline-none focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={() => setAfficher((v) => !v)}
+              aria-label={afficher ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              {afficher ? <IconEyeOff size={17} stroke={1.8} /> : <IconEye size={17} stroke={1.8} />}
+            </button>
+          </div>
+
+          {/* Indicateur de robustesse en temps réel */}
+          <div className="mt-2" aria-live="polite">
+            <div className="flex gap-1.5" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 flex-1 rounded-full transition-colors ${
+                    motDePasse && i < force.niveau ? force.couleur : "bg-border"
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Robustesse : <span className="font-semibold text-foreground">{motDePasse ? force.libelle : "—"}</span>
+              {force.niveau >= 4 && <IconCircleCheck size={14} stroke={1.8} className="inline ml-1 text-success" />}
+            </p>
+          </div>
+        </div>
+
+        {erreur && (
+          <p className="flex items-start gap-2 text-sm text-danger bg-danger/10 border border-danger/40 rounded-md p-3">
+            <IconAlertCircle size={16} stroke={1.8} className="shrink-0 mt-0.5" />
+            {erreur}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={charge}
+          className="w-full bg-primary hover:bg-primary-hover disabled:opacity-60 text-primary-foreground font-semibold py-2.5 rounded-md text-sm transition-colors"
+        >
+          {charge ? "Création du compte…" : "Commencer gratuitement"}
+        </button>
+
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          En créant un compte, vous acceptez que vos exercices et votre progression soient
+          enregistrés. FailleLab est un environnement pédagogique : aucune donnée réelle
+          n&apos;est traitée dans les simulations.
+        </p>
+      </form>
+
+      <p className="mt-6 text-sm text-muted-foreground text-center">
+        Déjà inscrit ?{" "}
+        <Link href="/connexion" className="text-primary font-semibold hover:underline">
+          Se connecter
+        </Link>
+      </p>
+    </div>
+  );
+}
