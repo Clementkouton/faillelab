@@ -12,6 +12,7 @@ import { EN_TETE_SIGNATURE_WEBHOOK, normaliserStatut, verifierSignatureWebhook }
 import { activerAbonnement, marquerTransaction } from '@/lib/subscription';
 import { envoyerRecuPaiement, smtpEstConfigure } from '@/lib/mail';
 import { formaterFcfa, libelleMethode, OFFRES } from '@/lib/subscription';
+import { logSystemEvent, obtenirIp } from '@/lib/logger';
 
 function champJson(corps: Record<string, unknown>, cles: string[]): string | undefined {
   for (const cle of cles) {
@@ -37,6 +38,13 @@ export async function POST(requete: NextRequest) {
   // 2) Vérification cryptographique : toute requête falsifiée est rejetée.
   if (!verifierSignatureWebhook(corpsBrut, signature)) {
     console.warn('[api/billing/saspay/webhook] Signature invalide ou absente — requête rejetée.');
+    await logSystemEvent({
+      level: 'SECURITY',
+      category: 'BILLING_SASPAY',
+      message: 'Webhook Saspay rejeté — signature HMAC invalide ou absente.',
+      ipAddress: obtenirIp(requete),
+      metadata: { signaturePresente: Boolean(signature) },
+    });
     return NextResponse.json({ message: 'Signature webhook invalide.' }, { status: 401 });
   }
 
@@ -70,6 +78,13 @@ export async function POST(requete: NextRequest) {
     // 200 plutôt que 404 : évite une tempête de relances pour un événement
     // inconnu ; l'incident reste journalisé côté serveur.
     console.warn(`[api/billing/saspay/webhook] Transaction inconnue : ${reference ?? saspayTransactionId}`);
+    await logSystemEvent({
+      level: 'WARNING',
+      category: 'BILLING_SASPAY',
+      message: `Webhook Saspay pour une transaction inconnue : ${reference ?? saspayTransactionId ?? 'sans référence'}`,
+      ipAddress: obtenirIp(requete),
+      metadata: { reference, saspayTransactionId },
+    });
     return NextResponse.json({ recu: true, action: 'transaction_inconnue' });
   }
 
@@ -114,7 +129,19 @@ export async function POST(requete: NextRequest) {
         }
       } catch (erreur) {
         console.error('[api/billing/saspay/webhook] Reçu non envoyé :', erreur);
+        await logSystemEvent({
+          level: 'ERROR',
+          category: 'BILLING_SASPAY',
+          message: `Reçu de paiement non envoyé pour ${transaction.reference}`,
+          metadata: { detail: erreur instanceof Error ? erreur.message : String(erreur) },
+        });
       }
+      await logSystemEvent({
+        level: 'INFO',
+        category: 'BILLING_SASPAY',
+        message: `Paiement confirmé : ${transaction.reference} (${transaction.planType}) — abonnement ${activation.statut}`,
+        metadata: { reference: transaction.reference, planType: transaction.planType, methode: paymentMethod ?? null },
+      });
       return NextResponse.json({ recu: true, statut: 'SUCCESS', abonnement: activation.statut });
     }
     return NextResponse.json({ recu: true, action: 'non_traitee' });
@@ -122,6 +149,13 @@ export async function POST(requete: NextRequest) {
 
   if (statut === 'FAILED' || statut === 'CANCELLED') {
     await marquerTransaction(transaction.reference, statut, corps);
+    await logSystemEvent({
+      level: 'WARNING',
+      category: 'BILLING_SASPAY',
+      message: `Paiement ${statut} : ${transaction.reference} (${transaction.planType})`,
+      ipAddress: obtenirIp(requete),
+      metadata: { reference: transaction.reference, statut },
+    });
     return NextResponse.json({ recu: true, statut });
   }
 

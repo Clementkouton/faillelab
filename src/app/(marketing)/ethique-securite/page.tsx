@@ -17,11 +17,23 @@ import {
   IconAlertOctagon,
 } from "@tabler/icons-react";
 
+const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
   title: "À propos & Éthique",
   description:
     "Charte éthique FailleLab : cadre légal, isolation technique des simulations, bug bounty interne et Hall of Fame des contributeurs.",
+  alternates: { canonical: "/ethique-securite" },
+  openGraph: {
+    title: "À propos & Éthique",
+    description: "Charte éthique FailleLab : cadre légal, isolation technique des simulations, bug bounty interne.",
+    url: `${BASE_URL}/ethique-securite`,
+    siteName: "FailleLab",
+    type: "website",
+    locale: "fr_FR",
+  },
 };
+
 
 const PRINCIPES = [
   {

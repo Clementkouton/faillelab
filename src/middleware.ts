@@ -27,6 +27,20 @@ export async function middleware(requete: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Protection stricte du panneau d'administration : le rôle ADMIN du JWT
+  // est vérifié dès le middleware (défense en profondeur, le layout serveur
+  // et chaque route /api/admin/** revérifient indépendamment).
+  if (
+    session &&
+    (chemin === '/dashboard/admin' || chemin.startsWith('/dashboard/admin/')) &&
+    session.role !== 'ADMIN'
+  ) {
+    const url = requete.nextUrl.clone();
+    url.pathname = '/dashboard';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+
   if (estAuth && session && chemin !== '/reinitialiser') {
     const url = requete.nextUrl.clone();
     url.pathname = '/dashboard';

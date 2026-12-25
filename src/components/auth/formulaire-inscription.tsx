@@ -3,7 +3,26 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { z } from "zod";
 import { IconLock, IconMail, IconUser, IconAlertCircle, IconEye, IconEyeOff, IconCircleCheck, IconMailForward } from "@tabler/icons-react";
+
+// ============================================================
+// Validation Zod côté client (miroir du schéma API) : les erreurs
+// de champ s'affichent sous chaque input avant tout appel réseau.
+// ============================================================
+const SCHEMA_INSCRIPTION = z.object({
+  nom: z.string().trim().min(2, "2 caractères minimum.").max(60, "60 caractères maximum."),
+  email: z.email("Adresse e-mail invalide.").max(180, "E-mail trop long."),
+  motDePasse: z
+    .string()
+    .min(8, "8 caractères minimum.")
+    .max(72, "72 caractères maximum.")
+    .regex(/[A-Z]/, "Ajoutez au moins une majuscule.")
+    .regex(/[a-z]/, "Ajoutez au moins une minuscule.")
+    .regex(/[0-9]/, "Ajoutez au moins un chiffre."),
+});
+
+type ErreursChamps = Partial<Record<"nom" | "email" | "motDePasse", string>>;
 
 interface Force {
   niveau: number; // 0 à 5
@@ -38,12 +57,39 @@ export default function FormulaireInscription() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [charge, setCharge] = useState(false);
   const [succes, setSucces] = useState<{ message: string; lienDemo?: string } | null>(null);
+  const [erreursChamps, setErreursChamps] = useState<ErreursChamps>({});
 
   const force = useMemo(() => evaluerForce(motDePasse), [motDePasse]);
+
+  // Revalidation à chaud d'un champ déjà signalé en erreur.
+  const revalider = (champ: keyof ErreursChamps, valeur: string) => {
+    setErreursChamps((precedent) => {
+      if (!precedent[champ]) return precedent;
+      const resultat = SCHEMA_INSCRIPTION.shape[champ].safeParse(valeur);
+      const suivant = { ...precedent };
+      if (resultat.success) delete suivant[champ];
+      else suivant[champ] = resultat.error.issues[0].message;
+      return suivant;
+    });
+  };
 
   const soumettre = async (e: React.FormEvent) => {
     e.preventDefault();
     setErreur(null);
+
+    // Validation Zod locale : aucun appel réseau si un champ est invalide.
+    const resultat = SCHEMA_INSCRIPTION.safeParse({ nom, email, motDePasse });
+    if (!resultat.success) {
+      const erreurs: ErreursChamps = {};
+      for (const probleme of resultat.error.issues) {
+        const champ = probleme.path[0] as keyof ErreursChamps;
+        if (!erreurs[champ]) erreurs[champ] = probleme.message;
+      }
+      setErreursChamps(erreurs);
+      return;
+    }
+
+    setErreursChamps({});
     setCharge(true);
     try {
       const reponse = await fetch("/api/auth/inscription", {
@@ -114,10 +160,18 @@ export default function FormulaireInscription() {
               autoComplete="name"
               value={nom}
               onChange={(e) => setNom(e.target.value)}
+              onBlur={(e) => revalider("nom", e.target.value)}
+              aria-invalid={Boolean(erreursChamps.nom)}
+              aria-describedby={erreursChamps.nom ? "inscription-nom-erreur" : undefined}
               placeholder="Ex. : Camille Durand"
               className="w-full border border-input rounded-md pl-10 pr-3 py-2.5 text-sm bg-background focus:outline-none focus:border-primary"
             />
           </div>
+          {erreursChamps.nom && (
+            <p id="inscription-nom-erreur" className="mt-1.5 text-xs font-medium text-danger">
+              {erreursChamps.nom}
+            </p>
+          )}
         </div>
 
         <div>
@@ -133,10 +187,18 @@ export default function FormulaireInscription() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onBlur={(e) => revalider("email", e.target.value)}
+              aria-invalid={Boolean(erreursChamps.email)}
+              aria-describedby={erreursChamps.email ? "inscription-email-erreur" : undefined}
               placeholder="vous@exemple.fr"
               className="w-full border border-input rounded-md pl-10 pr-3 py-2.5 text-sm bg-background focus:outline-none focus:border-primary"
             />
           </div>
+          {erreursChamps.email && (
+            <p id="inscription-email-erreur" className="mt-1.5 text-xs font-medium text-danger">
+              {erreursChamps.email}
+            </p>
+          )}
         </div>
 
         <div>
@@ -151,7 +213,12 @@ export default function FormulaireInscription() {
               required
               autoComplete="new-password"
               value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
+              onChange={(e) => {
+                setMotDePasse(e.target.value);
+                revalider("motDePasse", e.target.value);
+              }}
+              aria-invalid={Boolean(erreursChamps.motDePasse)}
+              aria-describedby={erreursChamps.motDePasse ? "inscription-mdp-erreur" : undefined}
               placeholder="8 caractères min., majuscule, minuscule, chiffre"
               className="w-full border border-input rounded-md pl-10 pr-10 py-2.5 text-sm bg-background focus:outline-none focus:border-primary"
             />
@@ -164,6 +231,12 @@ export default function FormulaireInscription() {
               {afficher ? <IconEyeOff size={17} stroke={1.8} /> : <IconEye size={17} stroke={1.8} />}
             </button>
           </div>
+
+          {erreursChamps.motDePasse && (
+            <p id="inscription-mdp-erreur" className="mt-1.5 text-xs font-medium text-danger">
+              {erreursChamps.motDePasse}
+            </p>
+          )}
 
           {/* Indicateur de robustesse en temps réel */}
           <div className="mt-2" aria-live="polite">

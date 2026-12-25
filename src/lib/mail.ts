@@ -27,7 +27,7 @@ function obtenirTransporteur(): Transporter {
 }
 
 const STYLE = `
-  <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:2px solid #1769FF;border-radius:8px;overflow:hidden">
+  <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden">
     <div style="background:#111827;padding:20px 28px">
       <span style="font-size:20px;font-weight:700;color:#FFFFFF">Faille</span><span style="font-size:20px;font-weight:700;color:#1769FF">Lab</span>
       <div style="color:#9CA3AF;font-size:12px;margin-top:2px">Comprenez les failles. Blindez votre code.</div>
@@ -106,8 +106,105 @@ export async function envoyerNotificationCertificat(
   );
 }
 
+/** Reçu de paiement & confirmation d'abonnement FailleLab PRO (paiement Saspay confirmé). */
+export async function envoyerRecuPaiement(
+  destinataire: string,
+  nom: string,
+  details: {
+    reference: string;
+    libelleOffre: string;
+    montantFcfa: string;
+    methodePaiement: string;
+    validiteJusquA: string;
+  }
+) {
+  return envoyer(
+    destinataire,
+    `FailleLab PRO — Paiement confirmé (${details.reference})`,
+    `<h2 style="color:#111827;margin-top:0">Merci ${nom}, votre abonnement PRO est actif !</h2>
+     <p>Voici votre reçu de paiement FailleLab :</p>
+     <table style="border-collapse:collapse;font-size:14px">
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Référence</td><td style="font-weight:bold">${details.reference}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Offre</td><td>${details.libelleOffre}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Montant payé</td><td style="font-weight:bold">${details.montantFcfa}</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Moyen de paiement</td><td>${details.methodePaiement} (via Saspay)</td></tr>
+       <tr><td style="padding:4px 14px 4px 0;color:#6B7280">Validité</td><td style="font-weight:bold;color:#10B981">jusqu'au ${details.validiteJusquA}</td></tr>
+     </table>
+     <p><a href="${URL_APP}/dashboard/abonnement" style="background:#1769FF;color:#FFFFFF;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:bold">Voir mon abonnement</a></p>
+     <p style="color:#6B7280;font-size:13px">Tous les modules PRO (labs avancés, tuteur IA illimité, Crise SOC Live, générateur Config CSP, certificats vérifiables) sont désormais débloqués.</p>`
+  );
+}
+
 export function smtpEstConfigure(): boolean {
   return smtpConfigure();
+}
+
+// ---------------------------------------------------------------------------
+// Exploitation admin (/dashboard/admin/sante & /dashboard/admin/operations) :
+// diagnostic du transporteur SMTP + diffusion d'e-mails officiels de groupe.
+// ---------------------------------------------------------------------------
+
+/** Teste la connexion SMTP (transporter.verify) et mesure la latence en ms. */
+export async function verifierTransporteurSmtp(): Promise<{ ok: boolean; latenceMs: number; message: string }> {
+  const debut = Date.now();
+  if (!smtpConfigure()) {
+    return {
+      ok: false,
+      latenceMs: 0,
+      message: 'GMAIL_USER / GMAIL_APP_PASSWORD non configurés.',
+    };
+  }
+  try {
+    await obtenirTransporteur().verify();
+    return { ok: true, latenceMs: Date.now() - debut, message: 'Connexion SMTP validée.' };
+  } catch (erreur) {
+    return {
+      ok: false,
+      latenceMs: Date.now() - debut,
+      message: erreur instanceof Error ? erreur.message : 'Échec de connexion SMTP.',
+    };
+  }
+}
+
+/**
+ * Diffusion d'e-mail officiel (newsletter / annonce) aux membres ciblés.
+ * Envois séquentiels avec pause anti-throttling (Gmail ~1 envoi/s).
+ * Les échecs individuels sont comptés sans interrompre la vague d'envoi.
+ */
+export async function envoyerDiffusionGroupe(
+  destinataires: { email: string; name: string }[],
+  sujet: string,
+  corpsHtml: string
+): Promise<{ envoyes: number; echecs: number; simules: number }> {
+  if (!smtpConfigure()) {
+    console.log(
+      `[mail] Diffusion simulée (SMTP non configuré) : « ${sujet} » → ${destinataires.length} destinataires`
+    );
+    return { envoyes: 0, echecs: 0, simules: destinataires.length };
+  }
+
+  const transporteur = obtenirTransporteur();
+  let envoyes = 0;
+  let echecs = 0;
+
+  for (const destinataire of destinataires) {
+    try {
+      await transporteur.sendMail({
+        from: `FailleLab <${process.env.GMAIL_USER}>`,
+        to: destinataire.email,
+        subject: sujet,
+        html: STYLE.replace('{{CORPS}}', corpsHtml),
+      });
+      envoyes += 1;
+    } catch (erreur) {
+      echecs += 1;
+      console.error(`[mail] Diffusion échouée pour ${destinataire.email} :`, erreur);
+    }
+    // Pause anti-throttling Gmail entre chaque envoi.
+    await new Promise((resolution) => setTimeout(resolution, 300));
+  }
+
+  return { envoyes, echecs, simules: 0 };
 }
 
 // ---------------------------------------------------------------------------

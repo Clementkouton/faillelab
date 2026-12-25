@@ -163,3 +163,21 @@ body {
 [class*="to-"] {
   background-image: none !important;
 }
+
+/* ---------- Marquee 21st.dev (LogoCloudMarquee) : défilement infini,
+   aplat franc sans masque dégradé, pause au survol, respect de
+   prefers-reduced-motion. ---------- */
+@keyframes defilement-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.anime-marquee {
+  animation: defilement-marquee 36s linear infinite;
+}
+.marquee-suspension:hover .anime-marquee,
+.marquee-suspension:focus-within .anime-marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anime-marquee { animation: none; }
+}

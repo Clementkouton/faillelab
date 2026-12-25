@@ -9,10 +9,22 @@ export function LogoMarque({
   avecTexte = true,
 }: {
   taille?: number;
-  surSombre?: boolean;
+  /**
+   * Couleur du mot « Faille » selon la surface portante :
+   *  - true  : surface TOUJOURS sombre (sidebar, footer, panneau auth) → blanc ;
+   *  - false : surface TOUJOURS claire (certificat imprimable) → encre #111827 ;
+   *  - "auto" : surface sensible au thème (bg-background, ex. navbar) →
+   *    encre #111827 en mode clair, blanc #F9FAFB en mode sombre.
+   */
+  surSombre?: boolean | "auto";
   avecTexte?: boolean;
 }) {
-  const couleurFaille = surSombre ? "#FFFFFF" : "#111827";
+  const classeTexte =
+    surSombre === "auto"
+      ? "text-[#111827] dark:text-[#F9FAFB]"
+      : surSombre
+        ? "text-[#F9FAFB]"
+        : "text-[#111827]";
   return (
     <span className="inline-flex items-center gap-2 select-none">
       <svg width={taille} height={taille * 1.1} viewBox="0 0 40 44" fill="none" aria-hidden="true">
@@ -42,7 +54,7 @@ export function LogoMarque({
         <path d="M20.9 26.8 L19.1 32.4" stroke="#EF4444" strokeWidth="1.7" strokeLinecap="round" fill="none" />
       </svg>
       {avecTexte && (
-        <span className="text-xl font-extrabold tracking-tight" style={{ color: couleurFaille }}>
+        <span className={`text-xl font-extrabold tracking-tight ${classeTexte}`}>
           Faille<span className="text-primary">Lab</span>
         </span>
       )}
@@ -50,7 +62,13 @@ export function LogoMarque({
   );
 }
 
-export function LogoLien({ surSombre = true, href = "/" }: { surSombre?: boolean; href?: string }) {
+export function LogoLien({
+  surSombre = true,
+  href = "/",
+}: {
+  surSombre?: boolean | "auto";
+  href?: string;
+}) {
   return (
     <Link href={href} aria-label="FailleLab — Accueil" className="hover:opacity-80 transition-opacity">
       <LogoMarque surSombre={surSombre} />

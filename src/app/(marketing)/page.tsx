@@ -1,96 +1,92 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { PARCOURS_META } from "@/lib/catalogue-cours";
 import CyberShaderArt from "@/components/cyber-shader-art";
 import MiniLabSqli from "@/components/site/mini-lab-sqli";
-import OngletsLangages from "@/components/site/onglets-langages";
 import FaqAccordeon from "@/components/site/faq-accordeon";
 import SimulateurImpact from "@/components/site/simulateur-impact";
-import {
-  MODULES_FONDAMENTAUX,
-  ETIQUETTES_DIFFICULTE,
-  COULEURS_DIFFICULTE,
-  type Niveau,
-} from "@/components/site/donnees-catalogue";
+import AnimatedHeroTextRotate from "@/components/ui/21st/animated-hero-text-rotate";
+import LogoCloudMarquee from "@/components/ui/21st/logo-cloud-marquee";
+import BentoFeaturesGrid from "@/components/ui/21st/bento-features-grid";
+import InteractiveCodeAccordion from "@/components/ui/21st/interactive-code-accordion";
 import {
   IconFlask,
-  IconShieldHalf,
   IconRocket,
-  IconBulb,
-  IconTargetArrow,
-  IconEye,
-  IconTool,
-  IconBrain,
-  IconCode,
-  IconCertificate,
   IconArrowRight,
   IconSparkles,
-  IconLockAccess,
-  IconGauge,
   IconUserShield,
-  IconCheck,
+  IconDatabase,
+  IconBrowserCheck,
+  IconKey,
+  IconApi,
+  IconRobot,
 } from "@tabler/icons-react";
 
-// Bandeau standards affiché sous le hero — contenu imposé par la charte produit.
-const STANDARDS = ["OWASP Top 10", "Node.js", "PHP / Laravel", "Python", "Java"];
+const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
-const CYCLE = [
-  {
-    icone: IconTargetArrow,
-    titre: "1. Attaque",
-    description: "Jouez le rôle du Red Team : exploitez la faille sur un faux site, avec un inspecteur HTTP en direct.",
-    couleur: "text-danger",
+// Métadonnées SEO dédiées (skill seo-optimizer, §1) : title absolute pour
+// éviter la redondance « | FailleLab » déjà portée par le titre lui-même.
+export const metadata: Metadata = {
+  title: { absolute: "FailleLab — Labs de cybersécurité web avec tuteur IA" },
+  description:
+    "Attaquez des faux sites, analysez la faille sous le capot, corrigez le code : 31 labs OWASP guidés par un tuteur IA. Gratuit, sans carte bancaire.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "FailleLab — Labs de cybersécurité web avec tuteur IA",
+    description:
+      "31 labs interactifs Red Team / Blue Team avec tuteur IA en temps réel. Gratuit pour commencer.",
+    url: BASE_URL,
+    siteName: "FailleLab",
+    type: "website",
+    locale: "fr_FR",
   },
-  {
-    icone: IconEye,
-    titre: "2. Analyse",
-    description: "Regardez sous le capot : la requête SQL ou le DOM modifié s'affiche ligne par ligne, payload surligné en rouge.",
-    couleur: "text-[#F59E0B]",
+  twitter: {
+    card: "summary_large_image",
+    title: "FailleLab — Labs de cybersécurité web avec tuteur IA",
+    description:
+      "31 labs interactifs Red Team / Blue Team avec tuteur IA en temps réel. Gratuit pour commencer.",
   },
-  {
-    icone: IconTool,
-    titre: "3. Défense",
-    description: "Blue Team : corrigez le code vulnérable dans Monaco Editor et validez votre correctif par une batterie de tests.",
-    couleur: "text-primary",
-  },
-  {
-    icone: IconBrain,
-    titre: "4. IA Groq",
-    description: "Un tuteur IA en temps réel explique vos payloads, donne des indices à 3 niveaux et audite votre code.",
-    couleur: "text-success",
-  },
-];
+};
 
-const OUTILS = [
-  {
-    icone: IconCode,
-    titre: "Auditeur de Code Express",
-    description:
-      "Collez n'importe quel extrait (API, SQL, formulaire React, PHP) : l'IA Groq liste les vulnérabilités par sévérité et génère la version corrigée, prête à copier.",
-  },
-  {
-    icone: IconGauge,
-    titre: "Mode Revue de Code",
-    description:
-      "Jeu réflexe chronométré : trouvez la ligne vulnérable dans un fichier réaliste. Chaque bonne réponse rapide rapporte des XP bonus.",
-  },
-  {
-    icone: IconLockAccess,
-    titre: "Boîte à Outils JWT & Hash",
-    description:
-      "Décodeur JWT avec détection des mauvaises configurations (alg: none), encodage Base64/URL/HTML et génération de hashs SHA-256 côté client.",
-  },
-  {
-    icone: IconCertificate,
-    titre: "Certificats vérifiables",
-    description:
-      "Terminez les 6 modules du parcours fondamental et obtenez un certificat imprimable en PDF, avec un lien public de vérification pour les recruteurs.",
-  },
-];
+// Données structurées Schema.org (skill seo-optimizer, §3) : WebSite +
+// EducationalOrganization sur la page d'accueil.
+const JSON_LD_ACCUEIL = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "FailleLab",
+      url: BASE_URL,
+      inLanguage: "fr",
+      description:
+        "Plateforme éducative francophone de cybersécurité web : labs interactifs et tuteur IA.",
+    },
+    {
+      "@type": "EducationalOrganization",
+      name: "FailleLab",
+      url: BASE_URL,
+      description:
+        "Formation pratique à la sécurité des applications web : attaque simulée, analyse, correction et tuteur IA.",
+      areaServed: "FR",
+      knowsAbout: [
+        "OWASP Top 10",
+        "Injection SQL",
+        "XSS",
+        "CSRF",
+        "IDOR",
+        "Sécurité des LLM",
+      ],
+    },
+  ],
+};
+
+// Icônes des 5 Parcours Métiers (aperçu accueil, 31 labs).
+const ICONES_PARCOURS = [IconDatabase, IconBrowserCheck, IconKey, IconApi, IconRobot];
 
 export default async function PageMarketing() {
-  // Catalogue en direct depuis la base Neon ; en cas d'indisponibilité, la
-  // solution de repli codée en dur garantit l'affichage des 6 modules
-  // fondamentaux (les slugs correspondent aux labs réellement semés).
+  // Catalogue en direct depuis la base Neon ; en cas d'indisponibilité,
+  // l'aperçu des parcours s'affiche quand même (compteurs à 0, liens OK).
   let lecons: {
     slug: string;
     title: string;
@@ -111,38 +107,29 @@ export default async function PageMarketing() {
     lecons = [];
   }
 
-  const modules =
-    lecons.length > 0
-      ? lecons.map((lecon) => {
-          const enrichi = MODULES_FONDAMENTAUX.find((m) => m.slug === lecon.slug);
-          return {
-            slug: lecon.slug,
-            titre: lecon.title,
-            categorie: lecon.category,
-            difficulte: lecon.difficulty as Niveau,
-            xp: lecon.xpReward,
-            minutes: lecon.estimatedMinutes,
-            resume: lecon.summary,
-            disponible: true,
-          };
-        })
-      : MODULES_FONDAMENTAUX.map((m) => ({
-          slug: m.slug,
-          titre: m.titre,
-          categorie: m.categorie,
-          difficulte: m.difficulte,
-          xp: m.xp,
-          minutes: m.minutes,
-          resume: m.resume,
-          disponible: m.disponible,
-        }));
+  // Agrégation des 31 labs par parcours métier : compteur + 3 extraits de titres.
+  const parcours = PARCOURS_META.map((meta, i) => {
+    const labs = lecons.filter((l) => l.category === meta.category);
+    return {
+      numero: meta.numero,
+      nomCourt: meta.nomCourt,
+      icone: ICONES_PARCOURS[i],
+      nb: labs.length,
+      extraits: labs.slice(0, 3).map((l) => l.title),
+    };
+  });
+  const totalLabs = parcours.reduce((somme, p) => somme + p.nb, 0);
 
   return (
     <div>
-      {/* ---------------- HERO ---------------- */}
-      {/* Conteneur compact : aucun min-h ni padding géant — le titre s'affiche
-          immédiatement sous la barre de navigation. */}
-      <section className="relative overflow-hidden pt-12 pb-16 md:pt-16 md:pb-24 border-b border-border">
+      {/* Données structurées Schema.org (WebSite + EducationalOrganization). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_ACCUEIL) }}
+      />
+
+      {/* ---------------- HERO (compact : aucun espace vide au-dessus) ---------------- */}
+      <section className="relative overflow-hidden pt-12 pb-16 md:pt-16 md:pb-20 border-b border-border">
         {/* Décor géométrique CyberShaderArt en arrière-plan absolu (z-0),
             symétrique de part et d'autre du texte (z-10 au-dessus). */}
         <CyberShaderArt
@@ -159,10 +146,18 @@ export default async function PageMarketing() {
             <IconSparkles size={14} stroke={1.8} />
             Plateforme éducative 100 % francophone — tuteur IA Groq en temps réel
           </span>
+
+          {/* AnimatedHeroTextRotate (21st.dev) : rotation fluide des termes
+              techniques encadrés en #1769FF, directement dans le titre. */}
           <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-            Comprenez les failles.{" "}
+            Attaquez. Analysez.{" "}
             <span className="text-primary">Blindez votre code.</span>
+            <span className="mt-5 block text-xl sm:text-2xl lg:text-3xl font-bold leading-snug text-foreground">
+              Au programme :
+              <AnimatedHeroTextRotate />
+            </span>
           </h1>
+
           <p className="mt-5 text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
             Apprenez la cybersécurité web comme un professionnel : attaquez des faux sites,
             analysez la faille sous le capot, corrigez le code dans votre langage — avec un
@@ -181,29 +176,15 @@ export default async function PageMarketing() {
               className="inline-flex items-center gap-2 border border-border font-semibold px-6 py-3.5 rounded-md text-base hover:bg-surface transition-colors"
             >
               <IconFlask size={19} stroke={1.8} className="text-primary" />
-              Explorer le catalogue
+              Explorer les 31 labs
             </Link>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
             Sans carte bancaire — le premier lab se joue sans même créer de compte.
           </p>
 
-          {/* Bandeau standards */}
-          <div className="mt-9 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-5 py-3">
-            {STANDARDS.map((standard) => (
-              <span key={standard} className="inline-flex items-center gap-3 text-xs font-semibold text-muted-foreground">
-                <IconCheck size={13} stroke={2} className="text-success" aria-hidden="true" />
-                {standard}
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary border-l border-border pl-3">
-              <IconBrain size={14} stroke={1.8} />
-              Propulsé par Groq IA
-            </span>
-          </div>
-
           {/* Mini-lab jouable */}
-          <div id="simulateur" className="mt-12 scroll-mt-24">
+          <div id="mini-lab" className="mt-12 scroll-mt-24">
             <div className="flex items-center justify-center gap-2 mb-5">
               <span className="h-px w-10 bg-primary" aria-hidden="true" />
               <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground">
@@ -216,32 +197,84 @@ export default async function PageMarketing() {
         </div>
       </section>
 
-      {/* ---------------- CYCLE PÉDAGOGIQUE ---------------- */}
+      {/* ---------------- LOGO CLOUD MARQUEE (21st.dev) ---------------- */}
+      <LogoCloudMarquee />
+
+      {/* ---------------- BENTO FEATURES GRID (21st.dev) ---------------- */}
       <section className="border-b border-border bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-center">
             Le cycle FailleLab : <span className="text-primary">Attaque → Analyse → Défense → IA</span>
           </h2>
           <p className="mt-3 text-center text-muted-foreground max-w-2xl mx-auto">
-            Chaque lab suit le même rituel éprouvé, inspiré des méthodologies Red Team / Blue Team.
+            Une pédagogie complète inspirée des méthodologies Red Team / Blue Team,
+            et des outils SecOps réels pour ancrer les réflexes.
           </p>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {CYCLE.map(({ icone: Icone, titre, description, couleur }) => (
-              <div key={titre} className="rounded-lg border border-border bg-background overflow-hidden hover:border-primary/50 transition-colors">
-                {/* Bandeau décoratif compact (hauteur fixe, dans le flux) : ne génère aucun blanc inutile. */}
-                <CyberShaderArt variante="carte" className="relative h-12 w-full border-b border-border" />
-                <div className="p-6">
-                  <Icone size={28} stroke={1.6} className={`${couleur} mb-4`} />
-                  <h3 className="font-bold mb-2">{titre}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
-                </div>
-              </div>
+          <div className="mt-10">
+            <BentoFeaturesGrid />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- APERÇU DES 5 PARCOURS MÉTIERS (31 labs) ---------------- */}
+      <section id="catalogue" className="border-b border-border bg-surface scroll-mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                5 parcours métiers, <span className="text-primary">{totalLabs} labs</span>
+              </h2>
+              <p className="mt-3 text-muted-foreground leading-relaxed">
+                Des injections SQL aux attaques sur les LLM : chaque parcours couvre une famille
+                de failles OWASP, du premier payload à la correction sécurisée.
+              </p>
+            </div>
+            <Link
+              href="/catalogue"
+              className="inline-flex items-center gap-2 text-primary font-semibold hover:underline"
+            >
+              Explorer le catalogue complet
+              <IconArrowRight size={16} stroke={2} />
+            </Link>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {parcours.map(({ numero, nomCourt, icone: Icone, nb, extraits }) => (
+              <Link
+                key={numero}
+                href={`/catalogue?parcours=${numero}`}
+                className="group flex flex-col rounded-lg border border-border bg-background p-5 hover:border-primary transition-colors"
+              >
+                <span className="inline-flex w-10 h-10 rounded-md bg-primary/10 border border-primary/30 items-center justify-center mb-3 transition-colors group-hover:bg-primary">
+                  <Icone size={20} stroke={1.7} className="text-primary transition-colors group-hover:text-white" />
+                </span>
+                <h3 className="font-bold leading-snug group-hover:text-primary transition-colors">
+                  {nomCourt}
+                </h3>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  {nb} lab{nb > 1 ? "s" : ""}
+                </p>
+                {extraits.length > 0 && (
+                  <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground leading-snug flex-1">
+                    {extraits.map((extrait) => (
+                      <li key={extrait} className="flex items-start gap-1.5">
+                        <span className="mt-1.5 h-1 w-1 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                        <span className="line-clamp-2">{extrait}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                  Voir les labs
+                  <IconArrowRight size={14} stroke={2} className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ---------------- CORRECTIFS PAR LANGAGE ---------------- */}
+      {/* ---------------- INTERACTIVE CODE ACCORDION (21st.dev) ---------------- */}
       <section className="border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <div className="max-w-2xl mb-10">
@@ -249,84 +282,11 @@ export default async function PageMarketing() {
               Votre correctif, <span className="text-primary">dans votre langage</span>
             </h2>
             <p className="mt-3 text-muted-foreground leading-relaxed">
-              Comparaison côte à côte du code vulnérable et du code sécurisé — le même correctif
-              présenté en Node.js, PHP, Python et Java avec coloration syntaxique propre.
+              Cliquez sur un langage pour déployer instantanément sa carte : comparaison côte à
+              côte du code vulnérable et du code sécurisé en Node.js, PHP, Python et Java.
             </p>
           </div>
-          <OngletsLangages />
-        </div>
-      </section>
-
-      {/* ---------------- CATALOGUE ---------------- */}
-      <section id="catalogue" className="border-b border-border bg-surface scroll-mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-            <div className="max-w-2xl">
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-                Catalogue des <span className="text-primary">failles</span>
-              </h2>
-              <p className="mt-3 text-muted-foreground leading-relaxed">
-                Le parcours fondamental OWASP : 6 labs interactifs, du contournement
-                d&apos;authentification à la sécurité des assistants IA.
-              </p>
-            </div>
-            <Link
-              href="/catalogue"
-              className="inline-flex items-center gap-2 text-primary font-semibold hover:underline"
-            >
-              Voir le catalogue complet
-              <IconArrowRight size={16} stroke={2} />
-            </Link>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {modules.map((module) => (
-              <div
-                key={module.slug}
-                className="group flex flex-col rounded-lg border border-border bg-background p-5 hover:border-primary transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    {module.categorie}
-                  </span>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded border ${COULEURS_DIFFICULTE[module.difficulte] ?? ""}`}>
-                    {ETIQUETTES_DIFFICULTE[module.difficulte]?.toLowerCase() ?? module.difficulte.toLowerCase()}
-                  </span>
-                </div>
-                <h3 className="font-bold group-hover:text-primary transition-colors leading-snug">
-                  {module.titre}
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed flex-1">{module.resume}</p>
-                <div className="mt-4 pt-3 border-t border-border flex items-center gap-4 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <IconShieldHalf size={14} stroke={1.8} />
-                    +{module.xp} XP
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <IconBulb size={14} stroke={1.8} />
-                    {module.minutes} min
-                  </span>
-                </div>
-                {module.disponible ? (
-                  <Link
-                    href={`/dashboard/labs/${module.slug}`}
-                    className="mt-4 inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
-                  >
-                    Lancer le lab
-                    <IconArrowRight size={15} stroke={2} />
-                  </Link>
-                ) : (
-                  <Link
-                    href="/inscription"
-                    className="mt-4 inline-flex items-center justify-center gap-1.5 border border-primary text-primary hover:bg-primary/10 text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
-                  >
-                    Débloquer avec un compte
-                    <IconArrowRight size={15} stroke={2} />
-                  </Link>
-                )}
-              </div>
-            ))}
-          </div>
+          <InteractiveCodeAccordion />
         </div>
       </section>
 
@@ -344,32 +304,6 @@ export default async function PageMarketing() {
             </p>
           </div>
           <SimulateurImpact />
-        </div>
-      </section>
-
-      {/* ---------------- OUTILS SECOPS ---------------- */}
-      <section id="outils" className="border-b border-border bg-surface scroll-mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Outils <span className="text-primary">SecOps</span> & entraînement
-          </h2>
-          <p className="mt-3 text-muted-foreground max-w-2xl leading-relaxed">
-            Au-delà des labs : des outils d&apos;audit réels et des modes de jeu réflexes pour
-            ancrer les réflexes du développeur sécurisé.
-          </p>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2">
-            {OUTILS.map(({ icone: Icone, titre, description }) => (
-              <div key={titre} className="flex gap-4 rounded-lg border border-border bg-background p-6 hover:border-primary/50 transition-colors">
-                <span className="shrink-0 w-11 h-11 rounded-md bg-primary/10 border border-primary/30 flex items-center justify-center">
-                  <Icone size={22} stroke={1.7} className="text-primary" />
-                </span>
-                <div>
-                  <h3 className="font-bold mb-1.5">{titre}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

@@ -13,11 +13,23 @@ import {
   IconLock,
 } from "@tabler/icons-react";
 
+const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
   title: "Outils SecOps",
   description:
     "Décodeur JWT et générateur SHA-256 utilisables immédiatement, 100 % dans le navigateur. Auditeur de code IA, analyseur de dépendances, générateur CSP/HSTS et simulateur de crise pour les membres.",
+  alternates: { canonical: "/outils" },
+  openGraph: {
+    title: "Outils SecOps",
+    description: "Décodeur JWT et générateur SHA-256, 100 % dans le navigateur.",
+    url: `${BASE_URL}/outils`,
+    siteName: "FailleLab",
+    type: "website",
+    locale: "fr_FR",
+  },
 };
+
 
 const OUTILS_MEMBRES = [
   {

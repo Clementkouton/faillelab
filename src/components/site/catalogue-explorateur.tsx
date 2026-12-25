@@ -207,10 +207,10 @@ export default function CatalogueExplorateur({ modules }: { modules: ModuleCatal
 
               {m.disponible ? (
                 <Link
-                  href={`/dashboard/labs/${m.slug}`}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
+                  href={`/cours/${m.slug}`}
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2.5 rounded-md transition-colors"
                 >
-                  Lancer le lab
+                  Découvrir ce lab
                   <IconArrowRight size={15} stroke={2} />
                 </Link>
               ) : (

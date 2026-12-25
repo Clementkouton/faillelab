@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { obtenirSession, obtenirUtilisateur } from "@/lib/auth";
 import { chargerLeconComplete } from "@/lib/catalogue-cours";
+import { estProActif, laboratoireGratuit, LABS_GRATUITS } from "@/lib/subscription";
 import MoteurLecon, { type LeconChargee } from "@/components/labs/moteur-lecon";
+import PaywallLab from "@/components/billing/paywall-lab";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -25,6 +27,27 @@ export default async function PageLecon({ params }: { params: Promise<{ slug: st
   // exécuté sur la base de production (les 31 cours de prisma/data/).
   const lecon = await chargerLeconComplete(slug);
   if (!lecon) notFound();
+
+  // Paywall doux : les 6 labs fondamentaux sont gratuits, les 25 autres
+  // réservés PRO (les ADMIN voient tout). La fiche détaillée reste lisible
+  // avec un encart de déblocage en 1 clic via Saspay.
+  const accesAutorise = laboratoireGratuit(slug) || estProActif(utilisateur);
+  if (!accesAutorise) {
+    return (
+      <PaywallLab
+        lecon={{
+          slug: lecon.slug,
+          title: lecon.title,
+          category: lecon.category,
+          difficulty: lecon.difficulty,
+          xpReward: lecon.xpReward,
+          estimatedMinutes: lecon.estimatedMinutes,
+          summary: lecon.summary,
+        }}
+        compteurGratuits={LABS_GRATUITS.size}
+      />
+    );
+  }
 
   const progres = lecon.id.startsWith("statique-")
     ? null

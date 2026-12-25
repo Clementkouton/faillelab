@@ -9,6 +9,7 @@
 // ============================================================
 
 import { prisma } from './prisma';
+import { lireConfigSysteme } from './system-config';
 
 // ------------------------------------------------------------
 // Offres & montants
@@ -112,12 +113,14 @@ export function joursRestantsPro(proExpiresAt: Date | null | undefined): number 
 export const QUOTA_IA_GRATUIT_JOUR = 5;
 
 export interface EtatQuotaIa {
-  /** false = quota du jour épuisé. */
+  /** false = quota du jour épuisé OU assistant IA désactivé (desactive). */
   autorise: boolean;
   /** Nombre de requêtes déjà consommées aujourd'hui. */
   utilise: number;
   /** Limite du jour (null = illimité pour ce compte). */
   limite: number | null;
+  /** true = coupe-circuit « aiAssistantEnabled » actif (réponse 503 attendue). */
+  desactive?: boolean;
 }
 
 function cleDuJour(date: Date): string {
@@ -126,21 +129,27 @@ function cleDuJour(date: Date): string {
 
 /** Lit l'état du quota SANS le consommer (affichage compteur / UI). */
 export async function lireQuotaIa(userId: string): Promise<EtatQuotaIa> {
-  const utilisateur = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true, plan: true, proExpiresAt: true, dailyAiUsageCount: true, lastAiUsageReset: true },
-  });
-  if (!utilisateur) return { autorise: false, utilise: 0, limite: QUOTA_IA_GRATUIT_JOUR };
+  const [utilisateur, config] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, plan: true, proExpiresAt: true, dailyAiUsageCount: true, lastAiUsageReset: true },
+    }),
+    lireConfigSysteme(),
+  ]);
+  if (!utilisateur) return { autorise: false, utilise: 0, limite: config.freeDailyAiQuota };
   if (estProActif(utilisateur)) {
     return { autorise: true, utilise: utilisateur.dailyAiUsageCount, limite: null };
+  }
+  if (!config.aiAssistantEnabled && utilisateur.role !== 'ADMIN') {
+    return { autorise: false, utilise: utilisateur.dailyAiUsageCount, limite: null, desactive: true };
   }
   const aujourdhui = cleDuJour(new Date());
   const compte =
     cleDuJour(utilisateur.lastAiUsageReset) === aujourdhui ? utilisateur.dailyAiUsageCount : 0;
   return {
-    autorise: compte < QUOTA_IA_GRATUIT_JOUR,
+    autorise: compte < config.freeDailyAiQuota,
     utilise: compte,
-    limite: QUOTA_IA_GRATUIT_JOUR,
+    limite: config.freeDailyAiQuota,
   };
 }
 
@@ -149,14 +158,23 @@ export async function lireQuotaIa(userId: string): Promise<EtatQuotaIa> {
  * journée UTC). À appeler AVANT de streamer la réponse Groq.
  */
 export async function consommerQuotaIa(userId: string): Promise<EtatQuotaIa> {
-  const utilisateur = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true, plan: true, proExpiresAt: true, dailyAiUsageCount: true, lastAiUsageReset: true },
-  });
-  if (!utilisateur) return { autorise: false, utilise: 0, limite: QUOTA_IA_GRATUIT_JOUR };
+  const [utilisateur, config] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, plan: true, proExpiresAt: true, dailyAiUsageCount: true, lastAiUsageReset: true },
+    }),
+    lireConfigSysteme(),
+  ]);
+  if (!utilisateur) return { autorise: false, utilise: 0, limite: config.freeDailyAiQuota };
 
   if (estProActif(utilisateur)) {
     return { autorise: true, utilise: utilisateur.dailyAiUsageCount, limite: null };
+  }
+
+  // Coupe-circuit d'urgence piloté à chaud depuis /dashboard/admin/maintenance
+  // (les ADMIN restent autorisés pour diagnostiquer la plateforme).
+  if (!config.aiAssistantEnabled && utilisateur.role !== 'ADMIN') {
+    return { autorise: false, utilise: utilisateur.dailyAiUsageCount, limite: null, desactive: true };
   }
 
   const maintenant = new Date();
@@ -164,8 +182,8 @@ export async function consommerQuotaIa(userId: string): Promise<EtatQuotaIa> {
   const comptePrecedent =
     cleDuJour(utilisateur.lastAiUsageReset) === aujourdhui ? utilisateur.dailyAiUsageCount : 0;
 
-  if (comptePrecedent >= QUOTA_IA_GRATUIT_JOUR) {
-    return { autorise: false, utilise: comptePrecedent, limite: QUOTA_IA_GRATUIT_JOUR };
+  if (comptePrecedent >= config.freeDailyAiQuota) {
+    return { autorise: false, utilise: comptePrecedent, limite: config.freeDailyAiQuota };
   }
 
   const maj = await prisma.user.update({
@@ -173,7 +191,7 @@ export async function consommerQuotaIa(userId: string): Promise<EtatQuotaIa> {
     data: { dailyAiUsageCount: comptePrecedent + 1, lastAiUsageReset: maintenant },
     select: { dailyAiUsageCount: true },
   });
-  return { autorise: true, utilise: maj.dailyAiUsageCount, limite: QUOTA_IA_GRATUIT_JOUR };
+  return { autorise: true, utilise: maj.dailyAiUsageCount, limite: config.freeDailyAiQuota };
 }
 
 // ------------------------------------------------------------

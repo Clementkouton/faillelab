@@ -170,7 +170,7 @@ export default function JeuRevueCode() {
           <button
             type="button"
             onClick={commencer}
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white font-semibold px-4 py-2.5 rounded-md text-sm transition-colors"
+            className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-4 py-2.5 rounded-md text-sm transition-colors"
           >
             <IconRefresh size={15} stroke={1.8} />
             {resultat ? "Défi suivant" : "Lancer le chrono"}
@@ -202,7 +202,7 @@ export default function JeuRevueCode() {
       {/* Résultat */}
       {resultat && (
         <div
-          className={`rounded-lg border-2 p-5 ${
+          className={`rounded-lg border p-5 ${
             resultat.correct ? "border-success bg-success/10" : "border-danger bg-danger/10"
           }`}
         >
@@ -216,7 +216,7 @@ export default function JeuRevueCode() {
           <button
             type="button"
             onClick={suivant}
-            className="mt-4 inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white font-semibold px-4 py-2.5 rounded-md text-sm transition-colors"
+            className="mt-4 inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-4 py-2.5 rounded-md text-sm transition-colors"
           >
             {index + 1 < defis.length ? "Défi suivant" : "Recommencer la série"}
             <IconArrowRight size={15} stroke={2} />

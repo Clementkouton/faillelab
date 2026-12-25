@@ -124,7 +124,7 @@ export default function JeuPublicDefi({
           <button
             type="button"
             onClick={partager}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1769FF] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1254CC] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1769FF] px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-[#1254CC] transition-colors"
           >
             {copie ? <IconCopy size={13} stroke={1.8} /> : <IconShare size={13} stroke={1.8} />}
             {copie ? "Lien copié" : "Partager"}
@@ -200,7 +200,7 @@ export default function JeuPublicDefi({
       )}
 
       {reponse?.correct && !enCours && (
-        <div className="rounded-xl border-2 border-[#10B981] bg-[#10B981]/10 p-5">
+        <div className="rounded-xl border border-[#10B981] bg-[#10B981]/10 p-5">
           <p className="flex items-center gap-2 font-bold text-[#10B981] text-lg">
             <IconCircleCheck size={22} stroke={1.8} />
             Bien joué ! La ligne {reponse.ligneVulnerable} est la faille.
@@ -221,13 +221,13 @@ export default function JeuPublicDefi({
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             href="/inscription"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1769FF] px-4 py-2 text-xs font-bold text-white hover:bg-[#1254CC] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1769FF] px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-[#1254CC] transition-colors"
           >
             Créer mon compte
           </Link>
           <Link
             href="/dashboard/defis-communaute"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-4 py-2 text-xs font-bold hover:bg-muted dark:border-[#374151] dark:hover:bg-[#111827] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-4 py-2 text-xs font-bold hover:bg-muted dark:border-[#374151] dark:hover:bg-[#1F2937] transition-colors"
           >
             Défis communautaires
           </Link>

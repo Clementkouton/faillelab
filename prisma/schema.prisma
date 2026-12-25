@@ -39,6 +39,13 @@ model User {
   hallOfFame       Boolean   @default(false)
   preferredLang    String    @default("javascript")
   isPublicProfile  Boolean   @default(false)
+
+  // Monétisation FailleLab PRO (paiements Saspay)
+  plan             String    @default("FREE") // "FREE" | "PRO" | "TEAM"
+  proExpiresAt     DateTime?
+  dailyAiUsageCount Int      @default(0)
+  lastAiUsageReset DateTime  @default(now())
+
   role             Role      @default(USER)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -51,6 +58,8 @@ model User {
   classroomMembers  ClassroomMember[]
   customChallenges  CustomChallenge[]
   bugReports        BugReport[]
+  paymentTransactions PaymentTransaction[]
+  subscriptions       Subscription[]
 }
 
 model Lesson {
@@ -243,4 +252,91 @@ model BugReport {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Monétisation FailleLab PRO — agrégateur de paiement Saspay
+// (Mobile Money MTN/Moov/Celtiis, Orange Money, Wave, cartes bancaires).
+// ---------------------------------------------------------------------------
+
+/// Suivi de TOUTES les tentatives de paiement Saspay (idempotence du webhook).
+model PaymentTransaction {
+  id                  String   @id @default(cuid())
+  reference           String   @unique // ex. "FL-PRO-1734567890-XXXX"
+  userId              String
+  saspayTransactionId String?  @unique
+  planType            String // "PRO_MONTHLY" | "PRO_YEARLY" | "TEAM"
+  amount              Int // Montant en FCFA (XOF), ex. 6500 ou 58000
+  currency            String   @default("XOF")
+  status              String   @default("PENDING") // "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED"
+  paymentMethod       String? // ex. "MTN_MOMO", "MOOV_MONEY", "CARD"
+  rawPayload          Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription?
+
+  @@index([userId])
+  @@index([status])
+}
+
+/// Historique des abonnements activés (une ligne par paiement confirmé).
+model Subscription {
+  id            String   @id @default(cuid())
+  userId        String
+  transactionId String   @unique
+  planType      String
+  status        String   @default("ACTIVE") // "ACTIVE" | "EXPIRED"
+  startsAt      DateTime @default(now())
+  endsAt        DateTime
+  createdAt     DateTime @default(now())
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Exploitation système (panneau /dashboard/admin) : configuration à chaud
+// (singleton id = "global") et journal des événements critiques.
+// ---------------------------------------------------------------------------
+
+/// Configuration globale de la plateforme, modifiable à chaud depuis
+/// l'administration SANS redéploiement (singleton id = "global").
+model SystemConfig {
+  id                 String    @id @default("global")
+  maintenanceMode    Boolean   @default(false)
+  maintenanceMessage String    @default("FailleLab est actuellement en maintenance technique pour déployer de nouveaux laboratoires. Retour prévu dans quelques minutes.")
+  maintenanceEndTime DateTime?
+  /// Suspend les nouvelles inscriptions sans toucher aux comptes existants.
+  registrationsOpen  Boolean   @default(true)
+  /// Coupe-circuit d'urgence de l'Assistant IA Groq (pic de trafic, indisponibilité).
+  aiAssistantEnabled Boolean   @default(true)
+  /// Quota IA quotidien du plan gratuit, ajustable à chaud.
+  freeDailyAiQuota   Int       @default(5)
+  /// Bannière d'annonce globale en haut du site (promo, nouveauté…).
+  globalBannerText   String?
+  globalBannerActive Boolean   @default(false)
+  updatedAt          DateTime  @updatedAt
+}
+
+/// Journal d'événements, sécurité et actions admin (AUTH, BILLING_SASPAY,
+/// AI_GROQ, ADMIN_ACTION, SYSTEM). Purge possible au-delà de 30 jours.
+model SystemLog {
+  id         String   @id @default(cuid())
+  /// "INFO" | "WARNING" | "ERROR" | "SECURITY" | "ADMIN"
+  level      String
+  /// "AUTH" | "BILLING_SASPAY" | "AI_GROQ" | "ADMIN_ACTION" | "SYSTEM"
+  category   String
+  message    String
+  actorEmail String?
+  ipAddress  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([level])
+  @@index([category])
 }

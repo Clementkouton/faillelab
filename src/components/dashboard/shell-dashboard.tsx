@@ -1,19 +1,22 @@
 "use client";
 
 // Shell du dashboard : sidebar rétractable en 3 groupes + topbar contextuelle
-// (fil d'Ariane, recherche rapide Ctrl+K, série de jours actifs, XP)
+// (fil d'Ariane, palette de commandes ⌘K sur les 31 labs, série de jours actifs, XP)
 // + sélecteur de thème + profil utilisateur.
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import LogoMarque from "@/components/logo";
+import CommandPaletteKbar from "@/components/ui/21st/command-palette-kbar";
+import { BoutonPalette, type EntreePalette } from "@/components/ui/21st/command-palette-kbar";
 import {
   IconLayoutDashboard,
   IconFlask,
   IconBinaryTree,
   IconCodeAsterisk,
+  IconCreditCard,
   IconLockAccess,
   IconGauge,
   IconCertificate,
@@ -26,12 +29,15 @@ import {
   IconTrophy,
   IconBolt,
   IconFlame,
-  IconSearch,
   IconShieldCheck,
   IconTargetArrow,
   IconPackages,
   IconUsers,
   IconBug,
+  IconTool,
+  IconFileStack,
+  IconHeartRateMonitor,
+  IconDatabase,
 } from "@tabler/icons-react";
 
 // ---------------------------------------------------------------------------
@@ -70,13 +76,25 @@ const GROUPES_NAV: { titre: string; entrees: EntreeNav[] }[] = [
     titre: "Communauté & B2B",
     entrees: [
       { label: "Mes Certificats", href: "/dashboard/certificats", icone: IconCertificate },
-      { label: "Paramètres", href: "/dashboard/parametres", icone: IconSettings },
       { label: "Classes & Promos", href: "/dashboard/classes", icone: IconUsers },
       { label: "Défis Communauté", href: "/dashboard/defis-communaute", icone: IconTrophy },
       { label: "Bug Bounty", href: "/dashboard/bug-bounty", icone: IconBug },
+      { label: "Abonnement & facturation", href: "/dashboard/abonnement", icone: IconCreditCard },
+      { label: "Paramètres", href: "/dashboard/parametres", icone: IconSettings },
     ],
   },
 ];
+
+/** Groupe Administration — rendu uniquement pour session.role === "ADMIN". */
+const GROUPE_ADMIN: { titre: string; entrees: EntreeNav[] } = {
+  titre: "Administration",
+  entrees: [
+    { label: "Maintenance & contrôles", href: "/dashboard/admin/maintenance", icone: IconTool },
+    { label: "Journal d'audit & logs", href: "/dashboard/admin/logs", icone: IconFileStack },
+    { label: "Santé de l'infrastructure", href: "/dashboard/admin/sante", icone: IconHeartRateMonitor },
+    { label: "Opérations BDD & e-mails", href: "/dashboard/admin/operations", icone: IconDatabase },
+  ],
+};
 
 /** Libellés du fil d'Ariane pour chaque segment connu. */
 const LIBELLES_SEGMENT: Record<string, string> = {
@@ -85,6 +103,7 @@ const LIBELLES_SEGMENT: Record<string, string> = {
   "arbre-competences": "Arbre de compétences",
   "defi-quotidien": "Défi Quotidien",
   "soc-live": "Crise SOC Live",
+  abonnement: "Abonnement & facturation",
   auditeur: "Auditeur de Code IA",
   outils: "Outils SecOps",
   "config-securite": "Config Sécurisée",
@@ -95,7 +114,46 @@ const LIBELLES_SEGMENT: Record<string, string> = {
   classes: "Classes & Promos",
   "defis-communaute": "Défis Communauté",
   "bug-bounty": "Bug Bounty",
+  admin: "Administration",
+  maintenance: "Maintenance & contrôles",
+  logs: "Journal d'audit",
+  sante: "Santé infrastructure",
+  operations: "Opérations",
 };
+
+// ---------------------------------------------------------------------------
+// Données de la palette ⌘K (outils SecOps & navigation) — les 31 labs sont
+// passés en props par le layout serveur via chargerCatalogue().
+// ---------------------------------------------------------------------------
+
+const OUTILS_PALETTE: EntreePalette[] = [
+  { titre: "Auditeur de Code IA", href: "/dashboard/auditeur", meta: "Audit IA Groq d'un extrait de code" },
+  { titre: "Mode Revue de Code", href: "/dashboard/revue-de-code", meta: "Jeu réflexe chronométré" },
+  { titre: "Générateur Config CSP", href: "/dashboard/outils/config-securite", meta: "Politique de sécurité du contenu" },
+  { titre: "Analyseur Dépendances", href: "/dashboard/outils/analyseur-dependances", meta: "CVE des paquets Node.js / PHP" },
+  { titre: "Boîte à outils JWT/Hash", href: "/dashboard/outils", meta: "Décodeur JWT, SHA-256, Base64" },
+  { titre: "Défi Quotidien", href: "/dashboard/defi-quotidien", meta: "3 minutes chrono" },
+  { titre: "Crise SOC Live", href: "/dashboard/soc-live", meta: "Simulation d'incident en temps réel" },
+];
+
+const NAVIGATION_PALETTE: EntreePalette[] = [
+  { titre: "Tableau de bord", href: "/dashboard" },
+  { titre: "Arbre de compétences", href: "/dashboard/arbre-competences" },
+  { titre: "Mes Certificats", href: "/dashboard/certificats" },
+  { titre: "Classes & Promos", href: "/dashboard/classes" },
+  { titre: "Défis Communauté", href: "/dashboard/defis-communaute" },
+  { titre: "Bug Bounty", href: "/dashboard/bug-bounty" },
+  { titre: "Abonnement & facturation (Saspay)", href: "/dashboard/abonnement" },
+  { titre: "Paramètres", href: "/dashboard/parametres" },
+];
+
+/** Entrées ⌘K du panneau admin — injectées uniquement pour les ADMIN. */
+const NAVIGATION_PALETTE_ADMIN: EntreePalette[] = [
+  { titre: "Admin · Maintenance & contrôles", href: "/dashboard/admin/maintenance", meta: "Mode maintenance, inscriptions, IA" },
+  { titre: "Admin · Journal d'audit & logs", href: "/dashboard/admin/logs", meta: "Console filtrable + export" },
+  { titre: "Admin · Santé de l'infrastructure", href: "/dashboard/admin/sante", meta: "Neon, Groq, Saspay, SMTP" },
+  { titre: "Admin · Opérations BDD & e-mails", href: "/dashboard/admin/operations", meta: "Seed, sauvegarde, diffusion" },
+];
 
 interface PropsUtilisateur {
   nom: string;
@@ -105,6 +163,8 @@ interface PropsUtilisateur {
   streak: number;
   progresPourcent: number;
   rangSuivant: string | null;
+  planPro: boolean;
+  estAdmin: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -132,8 +192,10 @@ function ContenuSidebar({
   // Route active : la correspondance la PLUS LONGUE gagne, pour que
   // « /dashboard/outils » ne reste pas surlignée sur ses sous-pages
   // (config-securite, analyseur-dependances).
+  const groupesVisibles = utilisateur.estAdmin ? [...GROUPES_NAV, GROUPE_ADMIN] : GROUPES_NAV;
+
   const hrefActif = useMemo(() => {
-    const correspondantes = GROUPES_NAV.flatMap((g) => g.entrees)
+    const correspondantes = [...GROUPES_NAV.flatMap((g) => g.entrees), ...GROUPE_ADMIN.entrees]
       .map((e) => e.href)
       .filter((href) =>
         href === "/dashboard" ? chemin === href : chemin === href || chemin.startsWith(href + "/"),
@@ -161,7 +223,7 @@ function ContenuSidebar({
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-4" aria-label="Navigation du dashboard">
-        {GROUPES_NAV.map((groupe) => (
+        {groupesVisibles.map((groupe) => (
           <div key={groupe.titre}>
             {!replie && (
               <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#6B7280]">
@@ -211,8 +273,15 @@ function ContenuSidebar({
               <span className="w-9 h-9 rounded-full bg-[#1769FF] text-white flex items-center justify-center font-bold text-sm shrink-0">
                 {utilisateur.nom.slice(0, 1).toUpperCase()}
               </span>
-              <div className="min-w-0">
-                <p className="text-white text-sm font-semibold truncate">{utilisateur.nom}</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-white text-sm font-semibold truncate flex items-center gap-1.5">
+                  <span className="truncate">{utilisateur.nom}</span>
+                  {utilisateur.planPro && (
+                    <span className="shrink-0 rounded-full bg-[#1769FF] text-white text-[9px] font-bold px-1.5 py-0.5 uppercase tracking-wide">
+                      Pro
+                    </span>
+                  )}
+                </p>
                 <p className="text-[11px] text-[#9CA3AF] truncate">{utilisateur.email}</p>
               </div>
             </div>
@@ -253,29 +322,20 @@ function ContenuSidebar({
 }
 
 // ---------------------------------------------------------------------------
-// Topbar : fil d'Ariane + recherche rapide Ctrl+K + série + XP
+// Topbar : fil d'Ariane + palette de commandes ⌘K + série + XP
 // ---------------------------------------------------------------------------
 
-function Topbar({ utilisateur }: { utilisateur: PropsUtilisateur }) {
+function Topbar({ utilisateur, labs }: { utilisateur: PropsUtilisateur; labs: EntreePalette[] }) {
   const chemin = usePathname();
-  const router = useRouter();
-  const [recherche, setRecherche] = useState("");
-  const champRef = useRef<HTMLInputElement>(null);
 
-  // Raccourci Ctrl+K (ou ⌘K) pour focus la recherche.
-  useEffect(() => {
-    const surTouche = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        champRef.current?.focus();
-      }
-      if (e.key === "Escape" && document.activeElement === champRef.current) {
-        champRef.current?.blur();
-      }
-    };
-    window.addEventListener("keydown", surTouche);
-    return () => window.removeEventListener("keydown", surTouche);
-  }, []);
+  // La palette ⌘K intègre les entrées admin uniquement pour les administrateurs.
+  const navigationPalette = useMemo(
+    () =>
+      utilisateur.estAdmin
+        ? [...NAVIGATION_PALETTE, ...NAVIGATION_PALETTE_ADMIN]
+        : NAVIGATION_PALETTE,
+    [utilisateur.estAdmin]
+  );
 
   // Fil d'Ariane : Accueil / Académie / [slug]
   const fil = useMemo(() => {
@@ -286,12 +346,6 @@ function Topbar({ utilisateur }: { utilisateur: PropsUtilisateur }) {
       dernier: i === segments.length - 1,
     }));
   }, [chemin]);
-
-  const chercher = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = recherche.trim();
-    router.push(q ? `/dashboard/labs?q=${encodeURIComponent(q)}` : "/dashboard/labs");
-  };
 
   return (
     <div className="h-14 border-b border-border bg-surface/80 backdrop-blur sticky top-0 z-30 hidden lg:flex items-center gap-4 px-4 sm:px-6 lg:px-8">
@@ -315,24 +369,11 @@ function Topbar({ utilisateur }: { utilisateur: PropsUtilisateur }) {
         ))}
       </nav>
 
-      {/* Recherche rapide Ctrl+K */}
-      <form onSubmit={chercher} className="ml-auto" role="search">
-        <label className="relative flex items-center">
-          <IconSearch size={14} stroke={1.8} className="absolute left-2.5 text-muted-foreground pointer-events-none" />
-          <input
-            ref={champRef}
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Recherche rapide…"
-            aria-label="Recherche rapide (Ctrl+K)"
-            className="w-52 xl:w-64 rounded-md border border-border bg-background py-1.5 pl-8 pr-14 text-xs outline-none focus:border-primary transition-colors placeholder:text-muted-foreground"
-          />
-          <kbd className="pointer-events-none absolute right-2 hidden xl:inline-flex items-center gap-0.5 rounded border border-border bg-surface px-1 py-0.5 text-[9px] font-bold text-muted-foreground">
-            Ctrl K
-          </kbd>
-        </label>
-      </form>
+      {/* Recherche rapide globale ⌘K — CommandPaletteKbar (31 labs, outils SecOps, navigation) */}
+      <div className="ml-auto flex items-center gap-2">
+        <BoutonPalette />
+        <CommandPaletteKbar labs={labs} outils={OUTILS_PALETTE} navigation={navigationPalette} />
+      </div>
 
       {/* Série de jours actifs */}
       <span
@@ -361,9 +402,12 @@ function Topbar({ utilisateur }: { utilisateur: PropsUtilisateur }) {
 
 export default function ShellDashboard({
   utilisateur,
+  labs = [],
   children,
 }: {
   utilisateur: PropsUtilisateur;
+  /** Les 31 labs du catalogue, groupés par parcours — alimente la palette ⌘K. */
+  labs?: EntreePalette[];
   children: React.ReactNode;
 }) {
   const [replie, setReplie] = useState(false);
@@ -385,7 +429,7 @@ export default function ShellDashboard({
             type="button"
             onClick={() => setReplie((v) => !v)}
             aria-label={replie ? "Déplier la barre latérale" : "Replier la barre latérale"}
-            className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-primary text-white border border-[#1254CC] flex items-center justify-center shadow"
+            className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-primary text-primary-foreground border border-[#1254CC] flex items-center justify-center shadow"
           >
             {replie ? <IconChevronRight size={14} stroke={2.2} /> : <IconChevronLeft size={14} stroke={2.2} />}
           </button>
@@ -404,6 +448,8 @@ export default function ShellDashboard({
         </button>
         <LogoMarque surSombre avecTexte taille={28} />
         <span className="flex items-center gap-2">
+          {/* Palette ⌘K accessible aussi sur mobile */}
+          <BoutonPalette compact />
           <span className="text-[#F59E0B] text-xs font-bold flex items-center gap-1">
             <IconFlame size={14} stroke={1.8} />
             {utilisateur.streak}
@@ -433,7 +479,7 @@ export default function ShellDashboard({
 
       {/* Contenu principal + topbar contextuelle */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <Topbar utilisateur={utilisateur} />
+        <Topbar utilisateur={utilisateur} labs={labs} />
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">{children}</main>
         <footer className="px-6 py-4 border-t border-border text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
           <span>FailleLab — Comprenez les failles. Blindez votre code.</span>

@@ -4,6 +4,8 @@
 // 2) Repli hors-ligne : base de connaissances locale des versions vulnérables
 //    connues (CVE réelles) pour continuer à auditer sans clé.
 
+import { blinderUserCode } from './groq';
+
 export type Severite = "critique" | "moderee" | "sure";
 
 export interface ResultatPaquet {
@@ -148,7 +150,13 @@ export function extraireDependances(texte: string): { nom: string; deps: Record<
 // ---------------------------------------------------------------------------
 
 export function promptAnalyseDeps(nomProjet: string, deps: Record<string, string>): string {
-  return `Tu es un auditeur de dépendances logicielles (SCA) expert AppSec. Analyse la liste de paquets ci-dessous du projet « ${nomProjet} ».
+  // Anti-prompt injection (skill appsec-audit §3) : nom du projet et liste de
+  // paquets proviennent du JSON soumis par l'utilisateur → données non fiables,
+  // neutralisées puis encadrées dans <user_code>.
+  const liste = Object.entries(deps)
+    .map(([n, v]) => `- ${blinderUserCode(n)} : ${blinderUserCode(v)}`)
+    .join("\n");
+  return `Tu es un auditeur de dépendances logicielles (SCA) expert AppSec. Analyse la liste de paquets ci-dessous du projet « ${blinderUserCode(nomProjet)} ».
 
 Pour CHAQUE paquet, évalue sa version :
 - severite = "critique" si la version est touchée par une CVE connue sévère (RCE, injection, bypass d'auth, prototype pollution, fuite de données).
@@ -162,7 +170,9 @@ Réponds UNIQUEMENT en JSON valide avec ce schéma :
 {"paquets":[{"nom":"…","version":"…","severite":"critique|moderee|sure","reference":"…|null","probleme":"…","versionRecommandee":"…|null"}],"resume":"2 phrases en français"}
 
 Paquets (format « nom : contrainte de version ») :
-${Object.entries(deps).map(([n, v]) => `- ${n} : ${v}`).join("\n")}`;
+<user_code>
+${liste}
+</user_code>`;
 }
 
 /** Parse la réponse Groq en rapport (tolérant aux blocs ```json). */

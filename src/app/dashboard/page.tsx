@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { obtenirSession, obtenirUtilisateur, rangPourXp, RANGS } from "@/lib/auth";
+import { estProActif } from "@/lib/subscription";
 import { essayer } from "@/lib/db-securise";
 import {
   IconFlask,
@@ -11,6 +12,9 @@ import {
   IconArrowRight,
   IconCertificate,
   IconClock,
+  IconHourglass,
+  IconPlayerPlay,
+  IconCrown,
 } from "@tabler/icons-react";
 
 const COULEUR_DIFFICULTE: Record<string, string> = {
@@ -70,6 +74,12 @@ export default async function PageDashboard() {
   const completees = progres.filter((p) => p.completed);
   const xp = utilisateur?.xp ?? 0;
   const rang = rangPourXp(xp);
+  const planPro = estProActif(
+    utilisateur ?? { role: session.role, plan: "FREE", proExpiresAt: null },
+  );
+
+  // Dernier lab commencé (non terminé) pour la reprise rapide.
+  const dernierLabCommence = activite.find((p) => !p.completed);
 
   // Progression par catégorie OWASP
   const categories = Array.from(new Set(lecons.map((l) => l.category)));
@@ -114,11 +124,13 @@ export default async function PageDashboard() {
     },
     {
       icone: IconTrophy,
-      label: "Rang actuel",
-      valeur: utilisateur?.rank ?? rang.nom,
-      detail: rang.suivant ? `Prochain : ${rang.suivant.nom}` : "Niveau maximum",
-      couleur: "text-success",
-      fond: "bg-success/10 border-success/30",
+      label: "Statut du plan",
+      valeur: planPro ? "PRO" : "Gratuit",
+      detail: planPro
+        ? "Tous les labs et outils débloqués"
+        : "6 labs gratuits — passez PRO via Saspay",
+      couleur: planPro ? "text-primary" : "text-success",
+      fond: planPro ? "bg-primary/10 border-primary/30" : "bg-success/10 border-success/30",
     },
   ];
 
@@ -156,6 +168,59 @@ export default async function PageDashboard() {
             <p className="text-xs text-muted-foreground mt-1">{detail}</p>
           </div>
         ))}
+      </section>
+
+      {/* Accès direct : Défi Quotidien + reprise du dernier lab commencé */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <Link
+          href="/dashboard/defi-quotidien"
+          className="group flex items-center gap-4 rounded-lg border border-[#F59E0B] bg-[#F59E0B]/10 p-5 hover:bg-[#F59E0B]/15 transition-colors"
+        >
+          <span className="w-11 h-11 shrink-0 rounded-md bg-[#F59E0B] text-white flex items-center justify-center">
+            <IconHourglass size={22} stroke={1.8} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold leading-snug">Défi Quotidien — 3 minutes chrono</p>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Un nouveau scenario d&apos;attaque chaque jour : identifiez la faille et gagnez des XP bonus.
+            </p>
+          </div>
+          <IconArrowRight size={18} stroke={2} className="text-[#F59E0B] transition-transform group-hover:translate-x-0.5" />
+        </Link>
+
+        {dernierLabCommence ? (
+          <Link
+            href={`/dashboard/labs/${dernierLabCommence.lesson.slug}`}
+            className="group flex items-center gap-4 rounded-lg border border-border bg-surface p-5 hover:border-primary transition-colors"
+          >
+            <span className="w-11 h-11 shrink-0 rounded-md bg-primary text-white flex items-center justify-center">
+              <IconPlayerPlay size={22} stroke={1.8} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold leading-snug">Reprendre : {dernierLabCommence.lesson.title}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                En pause à l&apos;étape {dernierLabCommence.currentStep}/5 — votre progression est sauvegardée.
+              </p>
+            </div>
+            <IconArrowRight size={18} stroke={2} className="text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        ) : (
+          <Link
+            href="/dashboard/labs"
+            className="group flex items-center gap-4 rounded-lg border border-border bg-surface p-5 hover:border-primary transition-colors"
+          >
+            <span className="w-11 h-11 shrink-0 rounded-md bg-primary text-white flex items-center justify-center">
+              <IconFlask size={22} stroke={1.8} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold leading-snug">Lancer votre premier lab</p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                31 labs vous attendent : attaque, analyse, correction — en moins de 15 minutes par lab.
+              </p>
+            </div>
+            <IconArrowRight size={18} stroke={2} className="text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        )}
       </section>
 
       {/* Progression par catégorie + échelle des rangs */}
@@ -230,8 +295,8 @@ export default async function PageDashboard() {
                   />
                   <div className="min-w-0">
                     <p>
-                      {p.completed ? "Terminé" : `En cours — étape ${p.currentStep}/5`} :{" "}
-                      <Link href={`/dashboard/labs/${p.lesson.slug}`} className="font-medium text-primary hover:underline">
+                      {p.completed ? "Terminé" : `En cours — étape ${p.currentStep}/5`}{" "}
+                      : <Link href={`/dashboard/labs/${p.lesson.slug}`} className="font-medium text-primary hover:underline">
                         {p.lesson.title}
                       </Link>
                     </p>
@@ -254,6 +319,16 @@ export default async function PageDashboard() {
               Gérer
             </Link>
           </div>
+          {!planPro && (
+            <Link
+              href="/dashboard/abonnement"
+              className="mb-4 flex items-center gap-3 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm hover:bg-primary/15 transition-colors"
+            >
+              <IconCrown size={18} stroke={1.8} className="text-primary shrink-0" />
+              <span className="flex-1 font-medium">Passez PRO pour débloquer les certificats avancés et la Crise SOC Live.</span>
+              <IconArrowRight size={15} stroke={2} className="text-primary shrink-0" />
+            </Link>
+          )}
           {certificats.length === 0 ? (
             <p className="text-sm text-muted-foreground leading-relaxed">
               Terminez les 6 modules du parcours fondamental pour générer votre certificat officiel

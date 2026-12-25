@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import CatalogueExplorateur from "@/components/site/catalogue-explorateur";
 import {
@@ -9,10 +10,22 @@ import {
 } from "@/components/site/donnees-catalogue";
 import { IconArrowRight, IconSparkles } from "@tabler/icons-react";
 
-export const metadata = {
+const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+
+export const metadata: Metadata = {
   title: "Catalogue complet des laboratoires OWASP & IA",
   description:
     "Tous les labs FailleLab : injection SQL, XSS, CSRF, IDOR, hachage de mots de passe, sécurité des LLM, webhooks HMAC & SSRF, JWT. Recherche instantanée, filtres par difficulté et par catégorie.",
+  alternates: { canonical: "/catalogue" },
+  openGraph: {
+    title: "Catalogue complet des laboratoires OWASP & IA",
+    description:
+      "Injection SQL, XSS, CSRF, IDOR, sécurité des LLM : filtrez par difficulté et par catégorie.",
+    url: `${BASE_URL}/catalogue`,
+    siteName: "FailleLab",
+    type: "website",
+    locale: "fr_FR",
+  },
 };
 
 export default async function PageCatalogue() {
@@ -60,8 +73,34 @@ export default async function PageCatalogue() {
     // Base indisponible : la solution de repli complète s'affiche telle quelle.
   }
 
+  // Balisage Schema.org « ItemList » de tous les cours (skill seo-optimizer, §3) :
+  // chaque entrée pointe vers la fiche publique /cours/[slug].
+  const jsonLdCatalogue = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Catalogue des laboratoires FailleLab",
+    inLanguage: "fr",
+    itemListElement: modules.map((module, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: {
+        "@type": "Course",
+        name: module.titre,
+        description: module.resume,
+        url: `${BASE_URL}/cours/${module.slug}`,
+        provider: { "@type": "EducationalOrganization", name: "FailleLab", url: BASE_URL },
+        inLanguage: "fr",
+      },
+    })),
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdCatalogue) }}
+      />
+
       <header className="max-w-3xl mb-10">
         <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 text-primary text-xs font-semibold px-3.5 py-1.5">
           <IconSparkles size={14} stroke={1.8} />

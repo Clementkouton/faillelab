@@ -21,14 +21,20 @@ export default function ThemeToggle({ showLabel = false, className }: PropsTheme
 
   // État « mounted » : évite toute erreur d'hydratation SSR (next-themes ne
   // connaît le thème réel qu'après le montage). Le bouton est invisible mais
-  // occupe sa place jusqu'à ce que le thème soit résolu.
+  // occupe sa place jusqu'à ce que le thème soit résolu. setState est appelé
+  // dans un callback rAF (et non synchronement dans l'effet) pour éviter le
+  // rendu en cascade signalé par react-hooks/set-state-in-effect.
   useEffect(() => {
-    setMonte(true);
+    const id = requestAnimationFrame(() => setMonte(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   // Mode sombre actif → Soleil (passer en clair). Mode clair actif → Lune
-  // (passer en sombre). Avant montage : rendu déterministe (Lune), invisible.
-  const sombreActif = resolvedTheme === "dark";
+  // (passer en sombre). Le thème n'entre en compte qu'APRÈS le montage :
+  // le premier rendu client reste identique au HTML serveur (Lune) même si
+  // l'inline script de next-themes a déjà résolu le thème avant hydratation —
+  // sinon erreur d'hydratation sur aria-label / title / icône.
+  const sombreActif = monte && resolvedTheme === "dark";
 
   const basculer = () => {
     setTheme(sombreActif ? "light" : "dark");

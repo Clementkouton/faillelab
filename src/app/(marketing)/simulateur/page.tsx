@@ -2,11 +2,23 @@ import type { Metadata } from "next";
 import SimulateurFailles, { AppelInscriptionSimulateur } from "@/components/site/simulateur-failles";
 import { IconFlask, IconShieldCheck } from "@tabler/icons-react";
 
+const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
   title: "Simulateur de failles — sans inscription",
   description:
     "Trois mini-failles jouables immédiatement : injection SQL, XSS réfléchie, IDOR. Inspecteur HTTP en temps réel, 100 % simulé dans votre navigateur, sans créer de compte.",
+  alternates: { canonical: "/simulateur" },
+  openGraph: {
+    title: "Simulateur de failles — sans inscription",
+    description: "Trois mini-failles jouables immédiatement : injection SQL, XSS réfléchie, IDOR.",
+    url: `${BASE_URL}/simulateur`,
+    siteName: "FailleLab",
+    type: "website",
+    locale: "fr_FR",
+  },
 };
+
 
 export default function PageSimulateur() {
   return (

@@ -78,7 +78,7 @@ export default function MesCertificats({ urlApp }: { urlApp: string }) {
   return (
     <div className="space-y-6">
       {/* Bloc de génération */}
-      <div className="rounded-lg border-2 border-primary/60 bg-primary/5 p-6">
+      <div className="rounded-lg border border-primary/60 bg-primary/5 p-6">
         <h2 className="flex items-center gap-2 font-extrabold text-lg">
           <IconCertificate size={22} stroke={1.6} className="text-primary" />
           Certificat officiel FailleLab
@@ -105,7 +105,7 @@ export default function MesCertificats({ urlApp }: { urlApp: string }) {
           type="button"
           onClick={generer}
           disabled={generation}
-          className="mt-5 inline-flex items-center gap-2 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-md text-sm transition-colors"
+          className="mt-5 inline-flex items-center gap-2 bg-primary hover:bg-primary-hover disabled:opacity-60 text-primary-foreground font-semibold px-5 py-2.5 rounded-md text-sm transition-colors"
         >
           {generation ? <IconLoader2 size={16} className="animate-spin" /> : <IconBolt size={16} stroke={1.8} />}
           Générer mon certificat
@@ -139,7 +139,7 @@ export default function MesCertificats({ urlApp }: { urlApp: string }) {
                 <Link
                   href={`/certificat/${c.certificateCode}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white rounded-md px-3 py-2 text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-md px-3 py-2 text-xs font-semibold transition-colors"
                 >
                   <IconPrinter size={14} stroke={1.8} />
                   Ouvrir & imprimer en PDF
